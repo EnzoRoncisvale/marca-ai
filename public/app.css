@@ -1160,10 +1160,14 @@ body {
     display: flex;
   }
 
-  /* Navbar compacta estilo App */
+  /* Navbar compacta estilo App com suporte a entalhe/notch */
   .navbar {
-    padding: 0.5rem 1rem;
-    height: 54px;
+    padding-top: calc(0.5rem + env(safe-area-inset-top, 0px));
+    padding-left: calc(1rem + env(safe-area-inset-left, 0px));
+    padding-right: calc(1rem + env(safe-area-inset-right, 0px));
+    padding-bottom: 0.5rem;
+    height: auto;
+    min-height: calc(54px + env(safe-area-inset-top, 0px));
   }
 
   .nav-logo {

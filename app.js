@@ -643,6 +643,7 @@ class MarcaAiApp {
     this.renderMapMarkers();
     this.bindEvents();
     this.updateCounters();
+    this.initAndroidBackButton();
   }
 
   updateUserUI() {
@@ -1858,7 +1859,7 @@ class MarcaAiApp {
     }
   }
 
-  copyTeamsToWhatsApp() {
+  async copyTeamsToWhatsApp() {
     if (!this.currentSortedTeams) return;
     const { team1, team2, match } = this.currentSortedTeams;
 
@@ -1873,6 +1874,19 @@ class MarcaAiApp {
 
     text += `\n🔥 Bora pro jogo! Organizado pelo app *Marca Aí!*`;
 
+    if (navigator.share) {
+      try {
+        await navigator.share({
+          title: `Escalação: ${match.title}`,
+          text: text
+        });
+        this.showToast("📋 Escalação compartilhada!");
+        return;
+      } catch (err) {
+        if (err.name === "AbortError") return;
+      }
+    }
+
     navigator.clipboard.writeText(text);
     this.showToast("📋 Escalação copiada para o WhatsApp!");
   }
@@ -1880,7 +1894,7 @@ class MarcaAiApp {
   // ===========================================================================
   // 9. Compartilhamento Formatado para WhatsApp & Radar "Falta 1"
   // ===========================================================================
-  shareMatchOnWhatsApp() {
+  async shareMatchOnWhatsApp() {
     const match = this.matches.find(m => m.id === this.selectedMatchId);
     if (!match) return;
 
@@ -1911,6 +1925,19 @@ class MarcaAiApp {
     }
 
     message += "👉 *Confirme sua presença no racha:* https://marca-ai-kappa.vercel.app/";
+
+    if (navigator.share) {
+      try {
+        await navigator.share({
+          title: `Racha: ${match.title} - Marca Aí!`,
+          text: message,
+          url: "https://marca-ai-kappa.vercel.app/"
+        });
+        return;
+      } catch (err) {
+        if (err.name === "AbortError") return;
+      }
+    }
 
     const url = "https://api.whatsapp.com/send?text=" + encodeURIComponent(message);
     window.open(url, "_blank");
@@ -2053,6 +2080,57 @@ class MarcaAiApp {
   closeProfileModal() {
     const modal = document.getElementById("user-profile-modal");
     if (modal) modal.classList.remove("active");
+  }
+
+  closeAllModals() {
+    document.querySelectorAll(".modal-backdrop").forEach(m => m.classList.remove("active"));
+  }
+
+  deleteAccount() {
+    const confirmed = window.confirm(
+      "Atenção: Tem certeza que deseja excluir permanentemente sua conta do Marca Aí?\n\n" +
+      "Seus dados de perfil, preferências e presenças em partidas salvas neste dispositivo serão removidos conforme as diretrizes da LGPD e Google Play.\n\n" +
+      "Esta ação é irreversível."
+    );
+    if (!confirmed) return;
+
+    localStorage.removeItem("marca_ai_user");
+    localStorage.removeItem("marca_ai_sqlite_cache");
+    this.closeAllModals();
+    this.showToast("Sua conta e dados foram excluídos.");
+    setTimeout(() => {
+      window.location.href = "login.html";
+    }, 1200);
+  }
+
+  initAndroidBackButton() {
+    // Integração com botão Voltar físico/gestual do Android (Capacitor)
+    if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App) {
+      window.Capacitor.Plugins.App.addListener('backButton', ({ canGoBack }) => {
+        const activeModal = document.querySelector('.modal-backdrop.active');
+        if (activeModal) {
+          this.closeAllModals();
+          return;
+        }
+        if (this.currentView && this.currentView !== 'map') {
+          this.switchView('map');
+          return;
+        }
+        if (canGoBack) {
+          window.history.back();
+        } else {
+          window.Capacitor.Plugins.App.exitApp();
+        }
+      });
+    }
+
+    // Suporte também para histórico popstate
+    window.addEventListener('popstate', () => {
+      const activeModal = document.querySelector('.modal-backdrop.active');
+      if (activeModal) {
+        this.closeAllModals();
+      }
+    });
   }
 
   handleProfileSubmit(e) {
