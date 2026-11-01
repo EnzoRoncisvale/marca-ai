@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <title>Gerador de Assets - Google Play Store | Marca Aí!</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Montserrat:wght@700;800;900&display=swap" rel="stylesheet">
+  <style>
+    body {
+      background: #090d16;
+      color: #f1f5f9;
+      font-family: 'Inter', sans-serif;
+      margin: 0;
+      padding: 2rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2rem;
+    }
+    h1 {
+      font-family: 'Montserrat', sans-serif;
+      font-size: 1.8rem;
+      margin-bottom: 0.25rem;
+      text-align: center;
+    }
+    p {
+      color: #94a3b8;
+      font-size: 0.95rem;
+      margin-top: 0;
+      text-align: center;
+    }
+    .card {
+      background: #111827;
+      border: 1px solid #1e293b;
+      border-radius: 12px;
+      padding: 1.5rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 1rem;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+    }
+    .btn {
+      background: #dc2626;
+      color: #ffffff;
+      border: none;
+      padding: 0.75rem 1.5rem;
+      font-size: 0.95rem;
+      font-weight: 700;
+      border-radius: 8px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      transition: background 0.2s;
+    }
+    .btn:hover {
+      background: #b91c1c;
+    }
+    canvas {
+      max-width: 100%;
+      height: auto;
+      border: 1px solid #334155;
+      border-radius: 8px;
+    }
+  </style>
+</head>
+<body>
+
+  <div>
+    <h1>Assets Oficiais para o Google Play Console</h1>
+    <p>Gere e baixe em alta resolução com 1 clique os arquivos exigidos pela loja da Google.</p>
+  </div>
+
+  <!-- 1. Feature Graphic (1024 x 500) -->
+  <div class="card">
+    <h2 style="font-size: 1.15rem; margin: 0; color: #fff;">1. Gráfico de Recursos / Banner Promocional (1024 × 500 px)</h2>
+    <span style="font-size: 0.8rem; color: #f87171;">Obrigatório na Play Store • Formato PNG/JPEG sem transparência</span>
+    <canvas id="canvas-banner" width="1024" height="500"></canvas>
+    <button class="btn" onclick="downloadCanvas('canvas-banner', 'marca-ai-feature-graphic-1024x500.png')">
+      ⬇️ Baixar Banner da Play Store (1024×500)
+    </button>
+  </div>
+
+  <!-- 2. Ícone Oficial da Loja (512 x 512) -->
+  <div class="card">
+    <h2 style="font-size: 1.15rem; margin: 0; color: #fff;">2. Ícone de Alta Resolução da Loja (512 × 512 px)</h2>
+    <span style="font-size: 0.8rem; color: #f87171;">Obrigatório na Play Store • Formato PNG 32-bit (cantos retos)</span>
+    <canvas id="canvas-icon" width="512" height="512"></canvas>
+    <button class="btn" onclick="downloadCanvas('canvas-icon', 'marca-ai-store-icon-512x512.png')">
+      ⬇️ Baixar Ícone da Loja (512×512)
+    </button>
+  </div>
+
+  <script>
+    // Desenho do Banner Promocional (1024 x 500)
+    function drawBanner() {
+      const cvs = document.getElementById('canvas-banner');
+      const ctx = cvs.getContext('2d');
+      const w = 1024, h = 500;
+
+      // Fundo Escuro Esportivo com Gradiente
+      const bgGrad = ctx.createLinearGradient(0, 0, w, h);
+      bgGrad.addColorStop(0, '#060911');
+      bgGrad.addColorStop(0.5, '#0b1120');
+      bgGrad.addColorStop(1, '#05070d');
+      ctx.fillStyle = bgGrad;
+      ctx.fillRect(0, 0, w, h);
+
+      // Efeitos de Luz Vermelha Atlética (Glow)
+      const glow1 = ctx.createRadialGradient(200, 100, 20, 200, 100, 400);
+      glow1.addColorStop(0, 'rgba(220, 38, 38, 0.22)');
+      glow1.addColorStop(1, 'transparent');
+      ctx.fillStyle = glow1;
+      ctx.fillRect(0, 0, w, h);
+
+      const glow2 = ctx.createRadialGradient(850, 400, 20, 850, 400, 350);
+      glow2.addColorStop(0, 'rgba(225, 29, 72, 0.18)');
+      glow2.addColorStop(1, 'transparent');
+      ctx.fillStyle = glow2;
+      ctx.fillRect(0, 0, w, h);
+
+      // Marcações Sutis de Quadra Esportiva ao Fundo
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.05)';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(60, 40, w - 120, h - 80);
+      ctx.beginPath();
+      ctx.moveTo(w / 2, 40);
+      ctx.lineTo(w / 2, h - 40);
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(w / 2, h / 2, 90, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Card Central com Sombra
+      const cardW = 740, cardH = 340;
+      const cardX = (w - cardW) / 2, cardY = (h - cardH) / 2;
+
+      ctx.save();
+      ctx.shadowColor = 'rgba(0, 0, 0, 0.6)';
+      ctx.shadowBlur = 30;
+      ctx.shadowOffsetY = 12;
+
+      ctx.fillStyle = 'rgba(17, 24, 39, 0.85)';
+      roundRect(ctx, cardX, cardY, cardW, cardH, 20);
+      ctx.fill();
+
+      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = 'rgba(220, 38, 38, 0.4)';
+      roundRect(ctx, cardX, cardY, cardW, cardH, 20);
+      ctx.stroke();
+      ctx.restore();
+
+      // Badge Superior: "BRASÍLIA • DF"
+      ctx.fillStyle = 'rgba(220, 38, 38, 0.2)';
+      roundRect(ctx, w / 2 - 100, cardY + 28, 200, 30, 15);
+      ctx.fill();
+      ctx.strokeStyle = '#dc2626';
+      ctx.lineWidth = 1;
+      roundRect(ctx, w / 2 - 100, cardY + 28, 200, 30, 15);
+      ctx.stroke();
+
+      ctx.fillStyle = '#fca5a5';
+      ctx.font = '700 13px Inter';
+      ctx.textAlign = 'center';
+      ctx.fillText('⚽ PLATAFORMA DE RACHAS', w / 2, cardY + 48);
+
+      // Título Principal "Marca Aí!"
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '900 60px Montserrat';
+      ctx.fillText('Marca Aí!', w / 2, cardY + 130);
+
+      // Subtítulo
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '600 20px Inter';
+      ctx.fillText('Encontre Quadras Públicas e Marque seus Jogos', w / 2, cardY + 175);
+
+      // Tags Esportivas
+      const sports = ['Futebol & Futsal', 'Basquete', 'Vôlei & Areia', 'Beach Tennis'];
+      const startX = w / 2 - 270;
+      sports.forEach((sport, i) => {
+        const sx = startX + i * 140;
+        ctx.fillStyle = 'rgba(30, 41, 59, 0.9)';
+        roundRect(ctx, sx, cardY + 215, 130, 34, 8);
+        ctx.fill();
+        ctx.strokeStyle = '#334155';
+        ctx.lineWidth = 1;
+        roundRect(ctx, sx, cardY + 215, 130, 34, 8);
+        ctx.stroke();
+
+        ctx.fillStyle = '#e2e8f0';
+        ctx.font = '600 12px Inter';
+        ctx.fillText(sport, sx + 65, cardY + 237);
+      });
+
+      // Rodapé do Card
+      ctx.fillStyle = '#ef4444';
+      ctx.font = '700 14px Inter';
+      ctx.fillText('🏆 Ranking Lenda Local  •  ✋ Toca Aí!  •  ⚡ Sorteador de Times', w / 2, cardY + 295);
+    }
+
+    // Desenho do Ícone Oficial da Loja (512 x 512)
+    function drawIcon() {
+      const cvs = document.getElementById('canvas-icon');
+      const ctx = cvs.getContext('2d');
+      const s = 512;
+
+      // Fundo Dark Atlântico (cantos retos para a Play Store)
+      const grad = ctx.createLinearGradient(0, 0, s, s);
+      grad.addColorStop(0, '#090d16');
+      grad.addColorStop(1, '#111827');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, s, s);
+
+      // Borda sutil interna
+      ctx.strokeStyle = '#1e293b';
+      ctx.lineWidth = 4;
+      ctx.strokeRect(8, 8, s - 16, s - 16);
+
+      // Brilho Vermelho Central
+      const glow = ctx.createRadialGradient(s / 2, s / 2, 40, s / 2, s / 2, 220);
+      glow.addColorStop(0, 'rgba(220, 38, 38, 0.35)');
+      glow.addColorStop(1, 'transparent');
+      ctx.fillStyle = glow;
+      ctx.fillRect(0, 0, s, s);
+
+      // Símbolo do "M" Estilizado
+      ctx.save();
+      ctx.translate(s / 2 - 137, s / 2 - 105);
+      ctx.scale(2, 2);
+
+      const mGrad = ctx.createLinearGradient(0, 0, 137, 92);
+      mGrad.addColorStop(0, '#dc2626');
+      mGrad.addColorStop(1, '#ef4444');
+      ctx.fillStyle = mGrad;
+
+      const p = new Path2D("M102.896 0.863998C113.477 0.863998 121.712 3.97866 127.6 10.208C133.488 16.352 136.432 25.2693 136.432 36.96V92H115.696V37.6C115.696 31.2853 114.032 26.5493 110.704 23.392C107.461 20.1493 103.152 18.528 97.776 18.528C91.888 18.528 87.1947 20.2347 83.696 23.648C80.1973 26.976 78.448 32.0533 78.448 38.88V92H57.712V37.6C57.712 31.2853 56.176 26.5493 53.104 23.392C50.032 20.1493 45.8507 18.528 40.56 18.528C34.7573 18.528 30.1067 20.2347 26.608 23.648C23.1093 26.976 21.36 32.0533 21.36 38.88V92H0.624001V2.39999H20.72V13.408C23.4507 9.39733 27.0773 6.32533 31.6 4.19199C36.1227 1.97333 41.328 0.863998 47.216 0.863998C53.36 0.863998 58.736 2.016 63.344 4.31999C67.952 6.53866 71.4933 9.78133 73.968 14.048C77.04 9.78133 81.0507 6.53866 86 4.31999C91.0347 2.016 96.6667 0.863998 102.896 0.863998Z");
+      ctx.fill(p);
+      ctx.restore();
+
+      // Texto "MARCA AÍ!" abaixo do logo
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '900 46px Montserrat';
+      ctx.textAlign = 'center';
+      ctx.fillText('MARCA AÍ!', s / 2, s / 2 + 155);
+    }
+
+    function roundRect(ctx, x, y, width, height, radius) {
+      ctx.beginPath();
+      ctx.moveTo(x + radius, y);
+      ctx.lineTo(x + width - radius, y);
+      ctx.quadraticCurveTo(x + width, y, x + width, y + radius);
+      ctx.lineTo(x + width, y + height - radius);
+      ctx.quadraticCurveTo(x + width, y + height, x + width - radius, y + height);
+      ctx.lineTo(x + radius, y + height);
+      ctx.quadraticCurveTo(x, y + height, x, y + height - radius);
+      ctx.lineTo(x, y + radius);
+      ctx.quadraticCurveTo(x, y, x + radius, y);
+      ctx.closePath();
+    }
+
+    function downloadCanvas(canvasId, filename) {
+      const cvs = document.getElementById(canvasId);
+      const link = document.createElement('a');
+      link.download = filename;
+      link.href = cvs.toDataURL('image/png');
+      link.click();
+    }
+
+    window.onload = () => {
+      drawBanner();
+      drawIcon();
+    };
+  </script>
+</body>
+</html>

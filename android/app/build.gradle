@@ -16,8 +16,29 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    signingConfigs {
+        release {
+            def keystoreFile = file('marcaai-release.keystore')
+            if (!keystoreFile.exists()) {
+                keystoreFile = file('../../marcaai-release.keystore')
+            }
+            if (keystoreFile.exists()) {
+                storeFile keystoreFile
+                storePassword System.getenv("KEYSTORE_PASSWORD") ?: "marcaai2026"
+                keyAlias System.getenv("KEY_ALIAS") ?: "marcaai"
+                keyPassword System.getenv("KEY_PASSWORD") ?: "marcaai2026"
+            }
+        }
+    }
     buildTypes {
         release {
+            def keystoreFile = file('marcaai-release.keystore')
+            if (!keystoreFile.exists()) {
+                keystoreFile = file('../../marcaai-release.keystore')
+            }
+            if (keystoreFile.exists()) {
+                signingConfig signingConfigs.release
+            }
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }

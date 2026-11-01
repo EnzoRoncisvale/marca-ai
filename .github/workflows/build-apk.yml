@@ -1,4 +1,4 @@
-name: Build Android APK
+name: Build Android App (APK & Play Store AAB)
 
 on:
   push:
@@ -7,7 +7,7 @@ on:
 
 jobs:
   build:
-    name: Build APK
+    name: Build Android Package
     runs-on: ubuntu-latest
 
     steps:
@@ -34,14 +34,20 @@ jobs:
       - name: Sync Capacitor Android
         run: npx cap sync android
 
-      - name: Build Debug APK with Gradle
+      - name: Build Debug APK & Release Bundle (AAB) with Gradle
         run: |
           cd android
           chmod +x gradlew
-          ./gradlew assembleDebug --stacktrace
+          ./gradlew assembleDebug bundleRelease --stacktrace
 
-      - name: Upload Debug APK Artifact
+      - name: Upload Debug APK Artifact (Instalação Direta)
         uses: actions/upload-artifact@v4
         with:
           name: MarcaAi-debug-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
+
+      - name: Upload Play Store AAB Artifact (Google Play Console)
+        uses: actions/upload-artifact@v4
+        with:
+          name: MarcaAi-playstore-aab
+          path: android/app/build/outputs/bundle/release/app-release.aab
