@@ -8,7 +8,7 @@ on:
 jobs:
   build:
     name: Build Android Package
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
 
     steps:
       - name: Checkout repository
@@ -25,8 +25,10 @@ jobs:
           distribution: 'zulu'
           java-version: '21'
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+      - name: Verify preinstalled Android SDK 36
+        run: |
+          test -f "$ANDROID_HOME/platforms/android-36/android.jar"
+          test -x "$ANDROID_HOME/build-tools/36.0.0/apksigner"
 
       - name: Install Node dependencies
         run: npm ci
@@ -39,6 +41,9 @@ jobs:
           cd android
           chmod +x gradlew
           ./gradlew assembleDebug bundleRelease --stacktrace
+
+      - name: Verify APK signature
+        run: "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose android/app/build/outputs/apk/debug/app-debug.apk
 
       - name: Upload Debug APK Artifact (Instalação Direta)
         uses: actions/upload-artifact@v4
