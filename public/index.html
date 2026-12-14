@@ -26,9 +26,32 @@
   <meta name="apple-mobile-web-app-title" content="Marca Aí!">
   <!-- Estilos Customizados -->
   <link rel="stylesheet" href="app.css">
+  <link rel="stylesheet" href="mapa-app.css">
+  <script>
+    if (new URLSearchParams(location.search).get('visual') === 'v2') {
+      document.documentElement.classList.add('mapa-app');
+    }
+  </script>
   <link rel="shortcut icon" href="assets/img/marca-ai-short.svg" type="image/svg+xml">
 </head>
 <body>
+  <header class="mapa-topo" aria-label="Mapa de quadras">
+    <a class="mapa-voltar" href="./explorar.html" aria-label="Voltar para Explorar">‹</a>
+    <span class="mapa-m" role="img" aria-label="Marca Aí!"></span>
+    <form id="mapa-busca" role="search" autocomplete="off">
+      <input id="mapa-termo" type="search" aria-label="Buscar quadra ou bairro" placeholder="Buscar quadra ou bairro" enterkeyhint="search" aria-controls="mapa-resultados">
+      <button type="button" id="mapa-limpar" aria-label="Limpar busca" hidden>×</button>
+    </form>
+    <button type="button" id="mapa-filtros" aria-expanded="false" aria-controls="mapa-opcoes">Filtros</button>
+    <section id="mapa-opcoes" hidden aria-label="Filtros do mapa">
+      <div><label for="mapa-esporte">Esporte</label><select id="mapa-esporte"><option value="">Todos</option></select></div>
+      <div><label for="mapa-luz">Iluminação</label><select id="mapa-luz"><option value="">Qualquer</option><option value="sim">Informada como iluminada</option><option value="nao">Informada como sem iluminação</option><option value="incerta">Não informada</option></select></div>
+    </section>
+    <section id="mapa-resultados" hidden aria-label="Quadras encontradas">
+      <p id="mapa-estado" role="status"></p>
+      <ul id="mapa-lista"></ul>
+    </section>
+  </header>
 
   <!-- =========================================================================
        Navbar Principal
@@ -752,16 +775,8 @@
   </nav>
 
   <!-- Scripts: Leaflet Local e Aplicação -->
-  <script>
-    if (new URLSearchParams(window.location.search).get('visual') === 'v2') {
-      const voltar = document.createElement('a');
-      voltar.href = './explorar.html';
-      voltar.textContent = 'Voltar para Explorar';
-      voltar.style.cssText = 'position:fixed;top:max(12px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:2000;background:#12382c;color:#fff;border-radius:999px;padding:10px 16px;font:700 14px/1.7 system-ui;text-decoration:none;white-space:nowrap;box-shadow:0 2px 8px #0005;';
-      document.body.append(voltar);
-    }
-  </script>
   <script src="assets/vendor/leaflet/leaflet.js"></script>
   <script src="app.js"></script>
+  <script src="mapa-app.js"></script>
 </body>
 </html>

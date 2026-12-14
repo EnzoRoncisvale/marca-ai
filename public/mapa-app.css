@@ -1,0 +1,33 @@
+.mapa-topo{display:none}
+.mapa-app body{background:#f8faf3;padding:0}
+.mapa-app .navbar,.mapa-app .filter-bar,.mapa-app .sidebar,.mapa-app .mobile-bottom-nav,.mapa-app .bsb-regions-bar,.mapa-app .map-hint-banner{display:none!important}
+.mapa-app .app-container{position:absolute;inset:0;display:block;height:100dvh;padding:0}
+.mapa-app #map-view-wrapper{height:100%!important;min-height:0!important}
+.mapa-app .map-overlay-controls{top:auto;bottom:46px}
+.mapa-app .mapa-topo{display:flex;position:absolute;inset:max(8px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) auto max(8px,env(safe-area-inset-left));z-index:1100;align-items:center;gap:7px;padding:6px;border-radius:16px;background:#12382c;color:white;box-shadow:0 4px 16px #12382c3a}
+.mapa-topo button,.mapa-topo input,.mapa-topo select{font:inherit}
+.mapa-topo button,.mapa-topo a{min-height:44px;font-weight:750}
+.mapa-voltar{display:grid;place-items:center;min-width:44px;font-size:30px;color:#dafe79;text-decoration:none}
+.mapa-m{width:26px;height:21px;background:#dafe79;mask:url('./assets/img/marca-ai-short-verde.svg') center/contain no-repeat;flex:none}
+#mapa-busca{display:flex;min-width:0;flex:1;position:relative}
+#mapa-termo{width:100%;min-height:44px;padding:0 34px 0 11px;font-size:16px;border:1px solid #d4dfd5;border-radius:10px;background:#f8faf3;color:#142920}
+#mapa-termo::-webkit-search-cancel-button{display:none}
+#mapa-limpar{position:absolute;inset:0 0 0 auto;width:44px;padding:0;background:transparent;color:#12382c;border:0;font-size:23px}
+#mapa-filtros{border:0;border-radius:10px;padding:0 9px;background:#dafe79;color:#142920}
+#mapa-opcoes,#mapa-resultados{position:absolute;inset:calc(100% + 4px) 0 auto;padding:10px;background:#f8faf3;color:#142920;border:1px solid #d4dfd5;border-radius:14px;box-shadow:0 8px 24px #12382c33;max-height:min(46dvh,330px);overflow:auto}
+#mapa-opcoes label{display:grid;gap:4px;margin:6px}#mapa-opcoes select{min-height:44px;max-width:100%}
+#mapa-estado{padding:4px 6px;color:#516559;font-size:14px}
+#mapa-lista{padding:0;margin:0;list-style:none}#mapa-lista li+li{border-top:1px solid #d4dfd5}
+#mapa-lista button{width:100%;background:transparent;border:0;text-align:left;padding:8px;color:#12382c}
+#mapa-lista button small{display:block;color:#516559;font-weight:500}
+.mapa-app .court-pin-inner{background:#207250!important;border-color:#dafe79!important}
+.mapa-app .leaflet-popup-content button{background:#12382c!important;color:#f8faf3!important;box-shadow:none!important}
+@media(max-width:360px){.mapa-topo .mapa-m{display:none}}
+.mapa-app{
+  --primary:#207250;--primary-hover:#164f39;--primary-light:#e9f5e9;
+  --accent:#438657;--accent-hover:#327047;--gray-200:#2e5140;--gray-100:#1c3f31;--gray-50:#12382c
+}
+.mapa-app .modal-card{background:#12382c;border-color:#38624c}
+.mapa-app .modal-card .btn-primary{background:#dafe79;color:#142920;box-shadow:none}
+.mapa-app .leaflet-popup-content .court-catalog-tag{background:#e9f5e9!important;color:#174f39!important;border-color:#b8d7be!important}
+#mapa-opcoes>div{display:grid;gap:4px;margin:6px}#mapa-opcoes label{margin:0}

@@ -21,6 +21,7 @@ with http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler) as server:
         browser = pw.chromium.launch(executable_path=os.environ.get("CHROMIUM_PATH", "/usr/bin/chromium"), args=["--no-sandbox"])
         page = browser.new_page(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True)
         errors = []
+        page.set_default_timeout(7000)
         page.on("pageerror", lambda error: errors.append(str(error)))
         def route_request(route):
             url = route.request.url
@@ -49,7 +50,28 @@ with http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler) as server:
         page.get_by_role("button", name="Mapa", exact=True).click()
         page.wait_for_function("window.marcaApp?.courtMarkers?.['df-ipedf-2129']")
         assert page.evaluate("window.marcaApp.publicCourts.length") == 64
-        page.locator("#df-region-select").select_option("Ceilândia")
+        assert page.locator(".mapa-topo").is_visible()
+        assert not page.locator(".navbar").is_visible()
+        busca = page.get_by_role("searchbox", name="Buscar quadra ou bairro")
+        busca.fill("sem resultados xyz")
+        assert page.get_by_text("Nenhuma quadra encontrada.", exact=False).is_visible()
+        busca.fill("ceilandia")
+        assert page.get_by_role("list", name="", exact=True).count() >= 1
+        assert page.locator("#mapa-lista li").count() == 3
+        assert not page.locator("#create-match-modal.active").count()
+        page.locator("#mapa-lista button").first.click()
+        page.get_by_role("button", name="Marcar Partida Nesta Quadra").wait_for(timeout=5000)
+        assert not page.locator(".modal-backdrop.active").count()
+        page.get_by_role("button", name="Marcar Partida Nesta Quadra").click()
+        assert page.locator(".modal-backdrop.active").count() == 1
+        assert page.locator("#form-preset-court").input_value().startswith("df-ipedf-")
+        page.evaluate("window.marcaApp.closeAllModals()")
+        page.get_by_role("button", name="Limpar busca").click()
+        assert busca.input_value() == ""
+        page.get_by_role("button", name="Filtros", exact=True).click()
+        page.get_by_label("Iluminação", exact=True).select_option("incerta")
+        page.get_by_role("button", name="Filtros", exact=True).click()
+        assert page.locator("#mapa-lista li").count() >= 36
         page.get_by_role("link", name="Voltar para Explorar").click()
         assert page.get_by_role("heading", name="Quem tá a fim de jogar?").is_visible()
         assert not errors, errors

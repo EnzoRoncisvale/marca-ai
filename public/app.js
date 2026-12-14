@@ -798,7 +798,7 @@ class MarcaAiApp {
     });
 
     this.map.on("click", (e) => {
-      this.handleMapClick(e.latlng);
+      if (!document.documentElement.classList.contains("mapa-app")) this.handleMapClick(e.latlng);
     });
   }
 
@@ -983,7 +983,7 @@ class MarcaAiApp {
       marker.bindPopup(`
         <div style="font-family: Montserrat, sans-serif; padding: 4px; min-width: 220px;">
           <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
-            <span style="font-size: 10px; background: rgba(220, 38, 38, 0.15); color: #ef4444; border: 1px solid rgba(220, 38, 38, 0.3); font-weight: 800; padding: 2px 6px; border-radius: 4px; display: inline-flex; align-items: center; gap: 4px;">
+            <span class="court-catalog-tag" style="font-size: 10px; background: rgba(220, 38, 38, 0.15); color: #ef4444; border: 1px solid rgba(220, 38, 38, 0.3); font-weight: 800; padding: 2px 6px; border-radius: 4px; display: inline-flex; align-items: center; gap: 4px;">
               <svg viewBox="0 0 24 16" width="12" height="8" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="1" width="22" height="14" rx="1.5"/><line x1="12" y1="1" x2="12" y2="15"/><circle cx="12" cy="8" r="3"/></svg> Quadra Pública DF
             </span>
             <span style="font-size: 10px; color: #64748b; font-weight: 600;">${court.region}</span>
@@ -2201,6 +2201,10 @@ class MarcaAiApp {
         const activeModal = document.querySelector('.modal-backdrop.active');
         if (activeModal) {
           this.closeAllModals();
+          return;
+        }
+        if (document.documentElement.classList.contains("mapa-app")) {
+          if (!window.marcaFecharBusca?.()) window.location.href = "./explorar.html";
           return;
         }
         if (this.currentView && this.currentView !== 'map') {
