@@ -40,6 +40,9 @@ android {
         }
     }
     buildTypes {
+        debug {
+            applicationIdSuffix ".visual"
+        }
         release {
             if (hasUploadKey) {
                 signingConfig signingConfigs.release
