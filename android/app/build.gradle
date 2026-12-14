@@ -1,5 +1,18 @@
 apply plugin: 'com.android.application'
 
+def uploadKeyPath = System.getenv('MARCA_AI_KEYSTORE_PATH')
+def uploadKeyValues = [
+    uploadKeyPath,
+    System.getenv('KEYSTORE_PASSWORD'),
+    System.getenv('KEY_ALIAS'),
+    System.getenv('KEY_PASSWORD')
+]
+def hasUploadKey = uploadKeyValues.every { it?.trim() }
+if (uploadKeyValues.any { it?.trim() } && (!hasUploadKey || !file(uploadKeyPath).isFile())) {
+    throw new GradleException('Configure as quatro variáveis de assinatura e um arquivo de chave válido.')
+}
+
+
 android {
     namespace = "com.marcaai.app"
     compileSdk = rootProject.ext.compileSdkVersion
@@ -17,26 +30,18 @@ android {
         }
     }
     signingConfigs {
-        release {
-            def keystoreFile = file('marcaai-release.keystore')
-            if (!keystoreFile.exists()) {
-                keystoreFile = file('../../marcaai-release.keystore')
-            }
-            if (keystoreFile.exists()) {
-                storeFile keystoreFile
-                storePassword System.getenv("KEYSTORE_PASSWORD") ?: "marcaai2026"
-                keyAlias System.getenv("KEY_ALIAS") ?: "marcaai"
-                keyPassword System.getenv("KEY_PASSWORD") ?: "marcaai2026"
+        if (hasUploadKey) {
+            release {
+                storeFile file(uploadKeyPath)
+                storePassword uploadKeyValues[1]
+                keyAlias uploadKeyValues[2]
+                keyPassword uploadKeyValues[3]
             }
         }
     }
     buildTypes {
         release {
-            def keystoreFile = file('marcaai-release.keystore')
-            if (!keystoreFile.exists()) {
-                keystoreFile = file('../../marcaai-release.keystore')
-            }
-            if (keystoreFile.exists()) {
+            if (hasUploadKey) {
                 signingConfig signingConfigs.release
             }
             minifyEnabled false

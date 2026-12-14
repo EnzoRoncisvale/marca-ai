@@ -461,6 +461,64 @@ const PRESET_PUBLIC_COURTS = [
   }
 ];
 
+// Seleção do cadastro público de mobiliário esportivo do IPEDF.
+// Apenas ID, região, endereço público e coordenadas; veja README.
+const IPEDF_COURT_COORDINATES = [
+  [2141, "Brazlândia", "Q 1", -15.671607, -48.200472],
+  [2102, "Brazlândia", "Q 47 CJ F VILA SAO JOSE", -15.658359, -48.197998],
+  [1569, "Brazlândia", "AREA ESPECIAL 1 N", -15.682472, -48.198466],
+  [2129, "Ceilândia", "QNO 5/7", -15.78664, -48.125736],
+  [2109, "Ceilândia", "EQNM 22/24", -15.803585, -48.109583],
+  [2072, "Ceilândia", "QNP 13", -15.810284, -48.129456],
+  [2103, "Gama", "SETOR OESTE EQ 13/17", -16.00716, -48.080479],
+  [1963, "Gama", "SETOR SUL Q 8", -16.02861, -48.076015],
+  [1865, "Gama", "SETOR LESTE Q 20", -16.020919, -48.052332],
+  [2136, "Guará", "SRIA I QE2", -15.813527, -47.984151],
+  [2097, "Guará", "CAVE", -15.827879, -47.971807],
+  [2056, "Guará", "Parque do Guará", -15.834203, -47.967935],
+  [1888, "Paranoá", "Q 25 CJ J", -15.767474, -47.783317],
+  [1871, "Paranoá", "Praça Central", -15.776977, -47.780714],
+  [1828, "Paranoá", "Q 6 CJ I/J", -15.780992, -47.777726],
+  [2073, "Planaltina", "RESIDENCIAL NORTE A EQ5", -15.602946, -47.646125],
+  [1978, "Planaltina", "VILA BURITIS EQ 5/6", -15.627529, -47.644144],
+  [154, "Planaltina", "Vale do Amanhecer, CR 50", -15.670174, -47.645039],
+  [2135, "Recanto das Emas", "Q 803 CJ 16", -15.923317, -48.053501],
+  [1968, "Recanto das Emas", "Q 202 CJ 16", -15.905701, -48.053935],
+  [1930, "Recanto das Emas", "Q 404 CJ 09/04", -15.912656, -48.060851],
+  [1, "Samambaia", "QR 431 CJ 14", -15.893933, -48.144623],
+  [2122, "Samambaia", "QN 303", -15.881296, -48.094828],
+  [2070, "Samambaia", "QR 208", -15.865955, -48.077082],
+  [2034, "Santa Maria", "QR 419", -16.011809, -47.984162],
+  [1923, "Santa Maria", "EQ 213/313", -16.011054, -48.00291],
+  [1358, "Santa Maria", "EQ 210/310", -16.021551, -48.019343],
+  [2059, "São Sebastião", "Q 203", -15.899944, -47.782094],
+  [1824, "São Sebastião", "Q 101", -15.901001, -47.775877],
+  [1624, "São Sebastião", "Parque Ecológico de São Sebastião", -15.907499, -47.75677],
+  [2052, "Sobradinho", "QD 03", -15.652839, -47.80939],
+  [1380, "Sobradinho", "QD02", -15.656392, -47.79311],
+  [1091, "Sobradinho", "QD 15", -15.646415, -47.779463],
+  [2062, "Taguatinga", "Praça do DI", -15.826908, -48.057223],
+  [2042, "Taguatinga", "Parque Ecológico Saburo Onoyama", -15.827275, -48.064736],
+  [2027, "Taguatinga", "EQNL 9/11", -15.829831, -48.085217],
+];
+
+const IPEDF_COURTS = IPEDF_COURT_COORDINATES.map(([id, region, address, lat, lng]) => ({
+  id: `df-ipedf-${id}`,
+  name: `Quadra Poliesportiva · ${address}`,
+  region,
+  sports: [],
+  defaultSport: null,
+  category: "futebol",
+  surface: "Não informado",
+  venue: `Quadra Poliesportiva · ${address}`,
+  address: `${address}, ${region} - DF`,
+  courtType: "Quadra Pública",
+  hasLighting: null,
+  source: "IPEDF",
+  lat,
+  lng
+}));
+
 class MarcaAiApp {
   constructor() {
     this.currentUser = this.loadUser();
@@ -472,7 +530,7 @@ class MarcaAiApp {
     this.map = null;
     this.markers = {};
     this.tempPin = null;
-    this.publicCourts = PRESET_PUBLIC_COURTS;
+    this.publicCourts = [...PRESET_PUBLIC_COURTS, ...IPEDF_COURTS];
     this.showPublicCourts = true;
     this.currentLeaderboardCourtId = null;
 
@@ -637,6 +695,7 @@ class MarcaAiApp {
   async init() {
     this.updateUserUI();
     this.initMap();
+    this.initCourtDirectory();
     await this.loadMatches();
     this.renderSidebarMatches();
     this.renderPublicCourtMarkers();
@@ -644,6 +703,36 @@ class MarcaAiApp {
     this.bindEvents();
     this.updateCounters();
     this.initAndroidBackButton();
+  }
+
+  initCourtDirectory() {
+    const count = document.getElementById("public-court-count");
+    if (count) count.textContent = String(this.publicCourts.length);
+    const presets = document.getElementById("form-preset-court");
+    const regionSelect = document.getElementById("df-region-select");
+    const regions = new Map();
+    for (const court of IPEDF_COURTS) {
+      if (!regions.has(court.region)) regions.set(court.region, []);
+      regions.get(court.region).push(court);
+    }
+    for (const [region, courts] of regions) {
+      if (regionSelect) regionSelect.add(new Option(region, region));
+      if (!presets) continue;
+      const group = document.createElement("optgroup");
+      group.label = region;
+      for (const court of courts) group.append(new Option(court.name, court.id));
+      presets.append(group);
+    }
+    regionSelect?.addEventListener("change", () => {
+      const courts = regions.get(regionSelect.value);
+      if (!this.map || !courts?.length) return;
+      if (!this.showPublicCourts) this.togglePublicCourts();
+      this.map.fitBounds(L.latLngBounds(courts.map(({ lat, lng }) => [lat, lng])), {
+        padding: [35, 35], maxZoom: 15
+      });
+      this.showToast(`📍 ${regionSelect.value}: ${courts.length} quadras mapeadas.`);
+      regionSelect.value = "";
+    });
   }
 
   updateUserUI() {
@@ -902,10 +991,11 @@ class MarcaAiApp {
           <h4 style="margin: 4px 0 2px; font-size: 13px; font-weight: 800; color: #0f172a;">${court.name}</h4>
           <p style="margin: 0 0 6px; font-size: 11px; color: #64748b;"><i class="fa-solid fa-location-dot"></i> ${court.address}</p>
           <div style="background: #f8fafc; border-radius: 6px; padding: 6px; margin-bottom: 8px; font-size: 11px; display: flex; flex-direction: column; gap: 2px;">
-            <div><strong>Esportes:</strong> ${court.sports.join(", ")}</div>
+            <div><strong>Esportes:</strong> ${court.sports.join(", ") || "Modalidades não informadas"}</div>
             <div><strong>Piso:</strong> ${court.surface}</div>
-            <div>${court.hasLighting ? '💡 Iluminação Noturna Ativa' : '☀️ Uso Diurno'}</div>
+            <div>${court.hasLighting === null ? 'Iluminação não informada' : court.hasLighting ? '💡 Iluminação Noturna Ativa' : '☀️ Uso Diurno'}</div>
           </div>
+          ${court.source === "IPEDF" ? '<p style="font-size: 11px; color: #475569;">Fonte: <a href="https://catalogo.ipe.df.gov.br/layers/geonode_data:geonode:mobiliario_esporte_lazer/metadata_detail" target="_blank" rel="noopener noreferrer">IPEDF</a>. Confirme acesso e conservação no local.</p>' : ""}
           <div class="court-legend-badge">
             <span>👑 Lenda Local:</span> <strong>${this.getCourtLeaderboard(court.id).legend ? this.getCourtLeaderboard(court.id).legend.name : 'Seja o Primeiro!'}</strong> (${this.getCourtLeaderboard(court.id).legend ? this.getCourtLeaderboard(court.id).legend.matches : 0} jogos)
           </div>
@@ -948,11 +1038,12 @@ class MarcaAiApp {
     this.renderPublicCourtMarkers();
     const btn = document.getElementById("btn-toggle-courts");
     if (btn) {
+      btn.setAttribute("aria-pressed", String(this.showPublicCourts));
       if (this.showPublicCourts) {
         btn.style.background = "rgba(220, 38, 38, 0.22)";
         btn.style.color = "#fca5a5";
         btn.style.borderColor = "#dc2626";
-        this.showToast(`🏟️ Exibindo ${this.publicCourts.length} quadras públicas de Brasília.`);
+        this.showToast(`🏟️ Exibindo ${this.publicCourts.length} quadras públicas do DF.`);
       } else {
         btn.style.background = "rgba(15, 23, 42, 0.6)";
         btn.style.color = "#94a3b8";
@@ -992,7 +1083,7 @@ class MarcaAiApp {
     if (courtTypeEl) courtTypeEl.value = court.courtType;
 
     const lightingEl = document.getElementById("form-lighting");
-    if (lightingEl) lightingEl.checked = court.hasLighting;
+    if (lightingEl) lightingEl.checked = court.hasLighting === true;
 
     const latEl = document.getElementById("form-lat");
     if (latEl) latEl.value = court.lat;
@@ -1007,7 +1098,7 @@ class MarcaAiApp {
 
     // Seleciona modalidade correspondente no select
     const sportEl = document.getElementById("form-sport");
-    if (sportEl) {
+    if (sportEl && court.defaultSport) {
       for (let i = 0; i < sportEl.options.length; i++) {
         if (sportEl.options[i].value.toLowerCase().includes(court.defaultSport.toLowerCase())) {
           sportEl.selectedIndex = i;
