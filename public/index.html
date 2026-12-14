@@ -26,9 +26,34 @@
   <meta name="apple-mobile-web-app-title" content="Marca Aí!">
   <!-- Estilos Customizados -->
   <link rel="stylesheet" href="app.css">
+  <link rel="stylesheet" href="mapa-app.css">
+  <script>
+    if (new URLSearchParams(location.search).get('visual') === 'v2') {
+      document.documentElement.classList.add('mapa-app');
+    }
+  </script>
   <link rel="shortcut icon" href="assets/img/marca-ai-short.svg" type="image/svg+xml">
 </head>
 <body>
+  <div hidden role="status" id="mapa-rede">Mapa incompleto · busque pelo nome ou bairro</div>
+  <header class="mapa-topo" aria-label="Mapa de quadras">
+    <a class="mapa-voltar" href="./explorar.html" aria-label="Voltar para Explorar">‹</a>
+    <span class="mapa-m" role="img" aria-label="Marca Aí!"></span>
+    <form id="mapa-busca" role="search" autocomplete="off">
+      <input id="mapa-termo" type="search" aria-label="Buscar quadra ou bairro" placeholder="Buscar quadra ou bairro" enterkeyhint="search" aria-controls="mapa-resultados">
+      <button type="button" id="mapa-limpar" aria-label="Limpar busca" hidden>×</button>
+    </form>
+    <button type="button" id="mapa-filtros" aria-expanded="false" aria-controls="mapa-opcoes">Filtros</button>
+    <section id="mapa-opcoes" hidden aria-label="Filtros do mapa">
+      <div><label for="mapa-esporte">Esporte</label><select id="mapa-esporte"><option value="">Todos</option></select></div>
+      <div><label for="mapa-acesso">Tipo de local</label><select id="mapa-acesso"><option value="">Todos</option><option value="quadra">Quadras</option><option value="centro">Centros com regras de acesso</option></select></div>
+      <div><label for="mapa-luz">Iluminação</label><select id="mapa-luz"><option value="">Qualquer</option><option value="sim">Informada como iluminada</option><option value="nao">Informada como sem iluminação</option><option value="incerta">Não informada</option></select></div>
+    </section>
+    <section id="mapa-resultados" hidden aria-label="Quadras encontradas">
+      <p id="mapa-estado" role="status"></p>
+      <ul id="mapa-lista"></ul>
+    </section>
+  </header>
 
   <!-- =========================================================================
        Navbar Principal
@@ -125,15 +150,18 @@
     <section class="map-view-wrapper" id="map-view-wrapper" style="flex: 1; height: 100%; min-height: 500px; position: relative; overflow: hidden;">
       <!-- Barra Flutuante de Atalhos de Brasília e Seletor de Tema -->
       <div class="bsb-regions-bar">
-        <span class="bsb-regions-label"><i class="fa-solid fa-location-dot"></i> Brasília:</span>
+        <span class="bsb-regions-label"><i class="fa-solid fa-location-dot"></i> Distrito Federal:</span>
         <button class="bsb-region-btn" onclick="window.marcaApp.goToRegion(-15.7538, -47.8839, 14)">Asa Norte</button>
         <button class="bsb-region-btn" onclick="window.marcaApp.goToRegion(-15.8150, -47.9150, 14)">Asa Sul</button>
         <button class="bsb-region-btn" onclick="window.marcaApp.goToRegion(-15.7985, -47.9045, 14)">Parque da Cidade</button>
         <button class="bsb-region-btn" onclick="window.marcaApp.goToRegion(-15.7960, -47.9280, 15)">Sudoeste</button>
         <button class="bsb-region-btn" onclick="window.marcaApp.goToRegion(-15.8360, -48.0280, 14)">Águas Claras</button>
         <button class="bsb-region-btn" onclick="window.marcaApp.goToRegion(-15.8200, -48.0650, 14)">Taguatinga</button>
-        <button class="bsb-region-btn" id="btn-toggle-courts" style="background: rgba(220, 38, 38, 0.2); border: 1px solid #dc2626; color: #fca5a5; font-weight: 700;" onclick="window.marcaApp.togglePublicCourts()">
-          <svg viewBox="0 0 24 16" width="14" height="10" fill="none" stroke="currentColor" stroke-width="2" style="display:inline-block; vertical-align:middle; margin-right:4px;"><rect x="1" y="1" width="22" height="14" rx="1.5"/><line x1="12" y1="1" x2="12" y2="15"/><circle cx="12" cy="8" r="3"/></svg> Quadras DF (28)
+        <select class="bsb-region-btn" id="df-region-select" aria-label="Ir para outra região do Distrito Federal">
+          <option value="">Outras regiões</option>
+        </select>
+        <button class="bsb-region-btn" id="btn-toggle-courts" style="background: rgba(220, 38, 38, 0.2); border: 1px solid #dc2626; color: #fca5a5; font-weight: 700;" aria-pressed="true" onclick="window.marcaApp.togglePublicCourts()">
+          <svg viewBox="0 0 24 16" width="14" height="10" fill="none" stroke="currentColor" stroke-width="2" style="display:inline-block; vertical-align:middle; margin-right:4px;"><rect x="1" y="1" width="22" height="14" rx="1.5"/><line x1="12" y1="1" x2="12" y2="15"/><circle cx="12" cy="8" r="3"/></svg> Quadras DF (<span id="public-court-count">28</span>)
         </button>
         <div style="width: 1px; height: 16px; background: #334155; margin: 0 4px;"></div>
         <button class="bsb-region-btn map-theme-btn active" data-theme="ruas" onclick="window.marcaApp.setMapTheme('ruas')">🗺️ Ruas</button>
@@ -195,11 +223,11 @@
           <!-- Ponto Pré-Estabelecido / Levantamento de Quadras Públicas de Brasília -->
           <div class="form-group" style="background: #f8fafc; border: 1.5px dashed #cbd5e1; padding: 0.85rem; border-radius: 10px;">
             <label class="form-label" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.35rem;">
-              <span><svg viewBox="0 0 24 16" width="14" height="10" fill="none" stroke="#dc2626" stroke-width="2" style="display:inline-block; vertical-align:middle; margin-right:4px;"><rect x="1" y="1" width="22" height="14" rx="1.5"/><line x1="12" y1="1" x2="12" y2="15"/><circle cx="12" cy="8" r="3"/></svg> Ponto Pré-Estabelecido (Quadra Pública Verificada)</span>
+              <span><svg viewBox="0 0 24 16" width="14" height="10" fill="none" stroke="#dc2626" stroke-width="2" style="display:inline-block; vertical-align:middle; margin-right:4px;"><rect x="1" y="1" width="22" height="14" rx="1.5"/><line x1="12" y1="1" x2="12" y2="15"/><circle cx="12" cy="8" r="3"/></svg> Quadra pública mapeada</span>
               <span style="font-size: 0.68rem; background: #dcfce7; color: #15803d; font-weight: 800; padding: 2px 6px; border-radius: 4px;">Preenchimento Rápido</span>
             </label>
             <select class="form-select" id="form-preset-court" onchange="window.marcaApp.onSelectPresetCourt(this.value)" style="border-color: #94a3b8; font-weight: 600;">
-              <option value="">-- Selecione uma quadra pública da Asa Norte, Sul ou Parque --</option>
+              <option value="">-- Selecione uma quadra pública do DF --</option>
               <optgroup label="📍 PARQUE DA CIDADE (Dona Sarah Kubitschek)">
                 <option value="bsb-parque-04">Estacionamento 4 - Futsal & Basquete</option>
                 <option value="bsb-parque-07">Estacionamento 7 - Vôlei de Praia & Areia</option>
@@ -698,9 +726,9 @@
           </button>
 
           <div style="margin-top: 1rem; padding-top: 0.75rem; border-top: 1px solid #1e293b; display: flex; justify-content: space-between; align-items: center;">
-            <span style="font-size: 0.75rem; color: #64748b;">Dados e Privacidade (LGPD)</span>
+            <span style="font-size: 0.75rem; color: #64748b;">Dados neste dispositivo</span>
             <button type="button" onclick="window.marcaApp.deleteAccount()" style="background: none; border: none; color: #ef4444; font-size: 0.75rem; text-decoration: underline; cursor: pointer; padding: 4px;">
-              <i class="fa-solid fa-trash-can"></i> Excluir Minha Conta
+              <i class="fa-solid fa-trash-can"></i> Limpar perfil e cache locais
             </button>
           </div>
         </form>
@@ -751,5 +779,6 @@
   <!-- Scripts: Leaflet Local e Aplicação -->
   <script src="assets/vendor/leaflet/leaflet.js"></script>
   <script src="app.js"></script>
+  <script src="mapa-app.js"></script>
 </body>
 </html>

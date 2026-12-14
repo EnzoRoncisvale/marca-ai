@@ -1,3 +1,4 @@
+const demoMap = document.documentElement.classList.contains("mapa-app");
 // Base URL da API para suportar tanto Web quanto APK Android nativo (Capacitor)
 const API_BASE_URL = (typeof window !== "undefined" && ((window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()) || window.location.protocol === "file:" || (window.location.hostname === "localhost" && !window.location.port))) ? "https://marca-ai-kappa.vercel.app" : "";
 
@@ -461,6 +462,83 @@ const PRESET_PUBLIC_COURTS = [
   }
 ];
 
+// Seleção do cadastro público de mobiliário esportivo do IPEDF.
+// Apenas ID, região, endereço público e coordenadas; veja README.
+const IPEDF_COURT_COORDINATES = [
+  [2141, "Brazlândia", "Q 1", -15.671607, -48.200472],
+  [2102, "Brazlândia", "Q 47 CJ F VILA SAO JOSE", -15.658359, -48.197998],
+  [1569, "Brazlândia", "AREA ESPECIAL 1 N", -15.682472, -48.198466],
+  [2129, "Ceilândia", "QNO 5/7", -15.78664, -48.125736],
+  [2109, "Ceilândia", "EQNM 22/24", -15.803585, -48.109583],
+  [2072, "Ceilândia", "QNP 13", -15.810284, -48.129456],
+  [2103, "Gama", "SETOR OESTE EQ 13/17", -16.00716, -48.080479],
+  [1963, "Gama", "SETOR SUL Q 8", -16.02861, -48.076015],
+  [1865, "Gama", "SETOR LESTE Q 20", -16.020919, -48.052332],
+  [2136, "Guará", "SRIA I QE2", -15.813527, -47.984151],
+  [2097, "Guará", "CAVE", -15.827879, -47.971807],
+  [2056, "Guará", "Parque do Guará", -15.834203, -47.967935],
+  [1888, "Paranoá", "Q 25 CJ J", -15.767474, -47.783317],
+  [1871, "Paranoá", "Praça Central", -15.776977, -47.780714],
+  [1828, "Paranoá", "Q 6 CJ I/J", -15.780992, -47.777726],
+  [2073, "Planaltina", "RESIDENCIAL NORTE A EQ5", -15.602946, -47.646125],
+  [1978, "Planaltina", "VILA BURITIS EQ 5/6", -15.627529, -47.644144],
+  [154, "Planaltina", "Vale do Amanhecer, CR 50", -15.670174, -47.645039],
+  [2135, "Recanto das Emas", "Q 803 CJ 16", -15.923317, -48.053501],
+  [1968, "Recanto das Emas", "Q 202 CJ 16", -15.905701, -48.053935],
+  [1930, "Recanto das Emas", "Q 404 CJ 09/04", -15.912656, -48.060851],
+  [1, "Samambaia", "QR 431 CJ 14", -15.893933, -48.144623],
+  [2122, "Samambaia", "QN 303", -15.881296, -48.094828],
+  [2070, "Samambaia", "QR 208", -15.865955, -48.077082],
+  [2034, "Santa Maria", "QR 419", -16.011809, -47.984162],
+  [1923, "Santa Maria", "EQ 213/313", -16.011054, -48.00291],
+  [1358, "Santa Maria", "EQ 210/310", -16.021551, -48.019343],
+  [2059, "São Sebastião", "Q 203", -15.899944, -47.782094],
+  [1824, "São Sebastião", "Q 101", -15.901001, -47.775877],
+  [1624, "São Sebastião", "Parque Ecológico de São Sebastião", -15.907499, -47.75677],
+  [2052, "Sobradinho", "QD 03", -15.652839, -47.80939],
+  [1380, "Sobradinho", "QD02", -15.656392, -47.79311],
+  [1091, "Sobradinho", "QD 15", -15.646415, -47.779463],
+  [2062, "Taguatinga", "Praça do DI", -15.826908, -48.057223],
+  [2042, "Taguatinga", "Parque Ecológico Saburo Onoyama", -15.827275, -48.064736],
+  [2027, "Taguatinga", "EQNL 9/11", -15.829831, -48.085217],
+];
+
+const IPEDF_COURTS = IPEDF_COURT_COORDINATES.map(([id, region, address, lat, lng]) => ({
+  id: `df-ipedf-${id}`,
+  name: `Quadra Poliesportiva · ${address}`,
+  region,
+  sports: [],
+  defaultSport: null,
+  category: "futebol",
+  surface: "Não informado",
+  venue: `Quadra Poliesportiva · ${address}`,
+  address: `${address}, ${region} - DF`,
+  courtType: "Quadra Pública",
+  hasLighting: null,
+  source: "IPEDF",
+  lat,
+  lng
+}));
+
+// Fontes de acesso para locais institucionais. Não confirmam cada quadra ou seu estado atual.
+const COURT_ACCESS_REVIEW = {
+  "bsb-norte-unb": {
+    access: "Reserva institucional",
+    accessSource: "https://esporte.unb.br/reservas/",
+    accessSourceName: "UnB · regras de reserva",
+    detail: "Consulte a disponibilidade e as regras de autorização da UnB.",
+  },
+  "bsb-sul-cief": {
+    access: "Aulas por matrícula",
+    accessSource: "https://www.agenciabrasilia.df.gov.br/noticias/-/asset_publisher/HQqYoQU8Abwm/content/centro-interescolar-de-esportes-oferece-2-mil-vagas-em-2026",
+    accessSourceName: "Agência Brasília · programação e matrícula",
+    detail: "Consulte o público atendido, as modalidades e as vagas com o Cief.",
+  },
+};
+function courtAccess(court) {
+  return COURT_ACCESS_REVIEW[court.id] ?? null;
+}
+
 class MarcaAiApp {
   constructor() {
     this.currentUser = this.loadUser();
@@ -472,7 +550,7 @@ class MarcaAiApp {
     this.map = null;
     this.markers = {};
     this.tempPin = null;
-    this.publicCourts = PRESET_PUBLIC_COURTS;
+    this.publicCourts = [...PRESET_PUBLIC_COURTS, ...IPEDF_COURTS];
     this.showPublicCourts = true;
     this.currentLeaderboardCourtId = null;
 
@@ -589,6 +667,11 @@ class MarcaAiApp {
   }
 
   async loadMatches() {
+    // A demonstração não lê o cache antigo nem sincroniza partidas.
+    if (demoMap) {
+      this.matches = [];
+      return;
+    }
     const saved = localStorage.getItem("marca_ai_sqlite_cache");
     const localMatches = saved ? JSON.parse(saved) : [];
 
@@ -600,19 +683,6 @@ class MarcaAiApp {
         if (Array.isArray(serverMatches) && serverMatches.length > 0) {
           this.matches = serverMatches;
           this.saveLocalCache();
-          return;
-        } else if (localMatches.length > 0) {
-          // Se o container serverless iniciou limpo, re-sincroniza com as partidas locais salvas
-          for (const m of localMatches) {
-            try {
-              await fetch(API_BASE_URL + "/api/partidas", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: jsonPayload(m)
-              });
-            } catch (_) {}
-          }
-          this.matches = localMatches;
           return;
         } else {
           this.matches = [];
@@ -637,13 +707,48 @@ class MarcaAiApp {
   async init() {
     this.updateUserUI();
     this.initMap();
+    this.initCourtDirectory();
+    // A lista de quadras é local: o mapa não deve esperar a rede de partidas.
+    this.renderPublicCourtMarkers();
     await this.loadMatches();
     this.renderSidebarMatches();
-    this.renderPublicCourtMarkers();
     this.renderMapMarkers();
     this.bindEvents();
     this.updateCounters();
     this.initAndroidBackButton();
+  }
+
+  initCourtDirectory() {
+    const count = document.getElementById("public-court-count");
+    if (count) count.textContent = String(this.publicCourts.length);
+    const presets = document.getElementById("form-preset-court");
+    if (presets && document.documentElement.classList.contains("mapa-app")) {
+      Array.from(presets.options).filter(option => COURT_ACCESS_REVIEW[option.value]).forEach(option => option.remove());
+    }
+    const regionSelect = document.getElementById("df-region-select");
+    const regions = new Map();
+    for (const court of IPEDF_COURTS) {
+      if (!regions.has(court.region)) regions.set(court.region, []);
+      regions.get(court.region).push(court);
+    }
+    for (const [region, courts] of regions) {
+      if (regionSelect) regionSelect.add(new Option(region, region));
+      if (!presets) continue;
+      const group = document.createElement("optgroup");
+      group.label = region;
+      for (const court of courts) group.append(new Option(court.name, court.id));
+      presets.append(group);
+    }
+    regionSelect?.addEventListener("change", () => {
+      const courts = regions.get(regionSelect.value);
+      if (!this.map || !courts?.length) return;
+      if (!this.showPublicCourts) this.togglePublicCourts();
+      this.map.fitBounds(L.latLngBounds(courts.map(({ lat, lng }) => [lat, lng])), {
+        padding: [35, 35], maxZoom: 15
+      });
+      this.showToast(`📍 ${regionSelect.value}: ${courts.length} quadras mapeadas.`);
+      regionSelect.value = "";
+    });
   }
 
   updateUserUI() {
@@ -688,6 +793,13 @@ class MarcaAiApp {
     };
 
     // Adiciona Mapa de Ruas (OpenStreetMap) como camada ativa e confiável
+    if (demoMap) {
+      const notice = document.getElementById("mapa-rede");
+      for (const layer of Object.values(this.layers)) {
+        layer.on("tileerror", () => { if (this.map.hasLayer(layer)) notice.hidden = false; });
+        layer.on("tileload", () => { if (this.map.hasLayer(layer)) notice.hidden = true; });
+      }
+    }
     ruasLayer.addTo(this.map);
 
     // Seletor de Camadas nativo do Leaflet (apenas Ruas e Satelite)
@@ -709,7 +821,7 @@ class MarcaAiApp {
     });
 
     this.map.on("click", (e) => {
-      this.handleMapClick(e.latlng);
+      if (!document.documentElement.classList.contains("mapa-app")) this.handleMapClick(e.latlng);
     });
   }
 
@@ -891,21 +1003,30 @@ class MarcaAiApp {
 
       const marker = L.marker([court.lat, court.lng], { icon: courtIcon }).addTo(this.map);
 
+      const inMobileMap = document.documentElement.classList.contains("mapa-app");
+      const access = inMobileMap ? courtAccess(court) : null;
+      const legacy = inMobileMap && court.source !== "IPEDF";
+      const sourceNote = legacy ? "Cadastro anterior: estrutura e estado atual ainda não conferidos." : "";
       marker.bindPopup(`
         <div style="font-family: Montserrat, sans-serif; padding: 4px; min-width: 220px;">
           <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
-            <span style="font-size: 10px; background: rgba(220, 38, 38, 0.15); color: #ef4444; border: 1px solid rgba(220, 38, 38, 0.3); font-weight: 800; padding: 2px 6px; border-radius: 4px; display: inline-flex; align-items: center; gap: 4px;">
-              <svg viewBox="0 0 24 16" width="12" height="8" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="1" width="22" height="14" rx="1.5"/><line x1="12" y1="1" x2="12" y2="15"/><circle cx="12" cy="8" r="3"/></svg> Quadra Pública DF
+            <span class="court-catalog-tag" style="font-size: 10px; background: rgba(220, 38, 38, 0.15); color: #ef4444; border: 1px solid rgba(220, 38, 38, 0.3); font-weight: 800; padding: 2px 6px; border-radius: 4px; display: inline-flex; align-items: center; gap: 4px;">
+              <svg viewBox="0 0 24 16" width="12" height="8" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="1" width="22" height="14" rx="1.5"/><line x1="12" y1="1" x2="12" y2="15"/><circle cx="12" cy="8" r="3"/></svg> ${access ? "Centro esportivo" : inMobileMap ? "Acesso não confirmado" : "Quadra Pública DF"}
             </span>
             <span style="font-size: 10px; color: #64748b; font-weight: 600;">${court.region}</span>
           </div>
           <h4 style="margin: 4px 0 2px; font-size: 13px; font-weight: 800; color: #0f172a;">${court.name}</h4>
           <p style="margin: 0 0 6px; font-size: 11px; color: #64748b;"><i class="fa-solid fa-location-dot"></i> ${court.address}</p>
           <div style="background: #f8fafc; border-radius: 6px; padding: 6px; margin-bottom: 8px; font-size: 11px; display: flex; flex-direction: column; gap: 2px;">
-            <div><strong>Esportes:</strong> ${court.sports.join(", ")}</div>
+            <div><strong>Esportes:</strong> ${court.sports.join(", ") || "Modalidades não informadas"}</div>
             <div><strong>Piso:</strong> ${court.surface}</div>
-            <div>${court.hasLighting ? '💡 Iluminação Noturna Ativa' : '☀️ Uso Diurno'}</div>
+            <div>${court.hasLighting == null ? "Iluminação não informada" : inMobileMap ? (court.hasLighting ? "Iluminação cadastrada · confirme se funciona" : "Sem iluminação no cadastro · confirme no local") : (court.hasLighting ? "💡 Iluminação Noturna Ativa" : "☀️ Uso Diurno")}</div>
+            ${inMobileMap ? '<div><strong>Cobertura, cestas, postes e rede instalada:</strong> Não informadas</div>' : ''}
           </div>
+          ${court.source === "IPEDF" ? '<p style="font-size: 11px; color: #475569;">Fonte: <a href="https://catalogo.ipe.df.gov.br/layers/geonode_data:geonode:mobiliario_esporte_lazer/metadata_detail" target="_blank" rel="noopener noreferrer">IPEDF</a>. Confirme acesso e conservação no local.</p>' : ""}
+          ${sourceNote ? `<p class="mapa-dados-nota">${sourceNote}</p>` : ""}
+          ${inMobileMap && !access ? '<p class="mapa-dados-nota"><strong>Acesso:</strong> confirme as condições no local.</p>' : ""}
+          ${access ? `<p class="mapa-dados-nota"><strong>${access.access}</strong><br>${access.detail}<br><a href="${access.accessSource}" target="_blank" rel="noopener noreferrer">${access.accessSourceName}</a></p>` : `
           <div class="court-legend-badge">
             <span>👑 Lenda Local:</span> <strong>${this.getCourtLeaderboard(court.id).legend ? this.getCourtLeaderboard(court.id).legend.name : 'Seja o Primeiro!'}</strong> (${this.getCourtLeaderboard(court.id).legend ? this.getCourtLeaderboard(court.id).legend.matches : 0} jogos)
           </div>
@@ -936,8 +1057,9 @@ class MarcaAiApp {
             </svg>
             <span>Marcar Partida Nesta Quadra</span>
           </button>
+          `}
         </div>
-      `);
+      `, inMobileMap ? {maxWidth: Math.min(300, window.innerWidth - 60), autoPanPaddingTopLeft: [8, 82]} : {});
 
       this.courtMarkers[court.id] = marker;
     });
@@ -948,11 +1070,12 @@ class MarcaAiApp {
     this.renderPublicCourtMarkers();
     const btn = document.getElementById("btn-toggle-courts");
     if (btn) {
+      btn.setAttribute("aria-pressed", String(this.showPublicCourts));
       if (this.showPublicCourts) {
         btn.style.background = "rgba(220, 38, 38, 0.22)";
         btn.style.color = "#fca5a5";
         btn.style.borderColor = "#dc2626";
-        this.showToast(`🏟️ Exibindo ${this.publicCourts.length} quadras públicas de Brasília.`);
+        this.showToast(`🏟️ Exibindo ${this.publicCourts.length} quadras públicas do DF.`);
       } else {
         btn.style.background = "rgba(15, 23, 42, 0.6)";
         btn.style.color = "#94a3b8";
@@ -989,10 +1112,15 @@ class MarcaAiApp {
     if (addressEl) addressEl.value = court.address;
 
     const courtTypeEl = document.getElementById("form-court-type");
-    if (courtTypeEl) courtTypeEl.value = court.courtType;
+    if (courtTypeEl) courtTypeEl.value = demoMap ? "" : court.courtType;
 
     const lightingEl = document.getElementById("form-lighting");
-    if (lightingEl) lightingEl.checked = court.hasLighting;
+    if (lightingEl) {
+      lightingEl.checked = court.hasLighting === true;
+      lightingEl.indeterminate = demoMap && court.hasLighting == null;
+      if (demoMap) document.querySelector('label[for="form-lighting"]').textContent =
+        court.hasLighting == null ? "Iluminação não informada" : "Iluminação no cadastro · confirme no local";
+    }
 
     const latEl = document.getElementById("form-lat");
     if (latEl) latEl.value = court.lat;
@@ -1007,7 +1135,8 @@ class MarcaAiApp {
 
     // Seleciona modalidade correspondente no select
     const sportEl = document.getElementById("form-sport");
-    if (sportEl) {
+    if (demoMap && sportEl) sportEl.value = "";
+    if (sportEl && court.defaultSport) {
       for (let i = 0; i < sportEl.options.length; i++) {
         if (sportEl.options[i].value.toLowerCase().includes(court.defaultSport.toLowerCase())) {
           sportEl.selectedIndex = i;
@@ -1309,6 +1438,11 @@ class MarcaAiApp {
 
   async handleCreateMatchSubmit(e) {
     e.preventDefault();
+    if (demoMap) {
+      this.closeCreateModal();
+      this.showToast("Simulação concluída. Nada foi salvo ou enviado.");
+      return;
+    }
 
     const submitBtn = document.getElementById("btn-submit-partida");
     if (submitBtn) {
@@ -2087,17 +2221,12 @@ class MarcaAiApp {
   }
 
   deleteAccount() {
-    const confirmed = window.confirm(
-      "Atenção: Tem certeza que deseja excluir permanentemente sua conta do Marca Aí?\n\n" +
-      "Seus dados de perfil, preferências e presenças em partidas salvas neste dispositivo serão removidos conforme as diretrizes da LGPD e Google Play.\n\n" +
-      "Esta ação é irreversível."
-    );
-    if (!confirmed) return;
+    if (!window.confirm("Limpar o perfil e o cache de partidas deste dispositivo? Nenhuma conta será excluída no servidor.")) return;
 
     localStorage.removeItem("marca_ai_user");
     localStorage.removeItem("marca_ai_sqlite_cache");
     this.closeAllModals();
-    this.showToast("Sua conta e dados foram excluídos.");
+    this.showToast("Perfil e cache locais removidos.");
     setTimeout(() => {
       window.location.href = "login.html";
     }, 1200);
@@ -2110,6 +2239,10 @@ class MarcaAiApp {
         const activeModal = document.querySelector('.modal-backdrop.active');
         if (activeModal) {
           this.closeAllModals();
+          return;
+        }
+        if (document.documentElement.classList.contains("mapa-app")) {
+          if (!window.marcaFecharBusca?.()) window.location.href = "./explorar.html";
           return;
         }
         if (this.currentView && this.currentView !== 'map') {

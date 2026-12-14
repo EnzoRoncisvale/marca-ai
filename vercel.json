@@ -12,5 +12,12 @@
       "source": "/api/(.*)",
       "destination": "/api/index.py"
     }
+  ],
+  "redirects": [
+    {
+      "destination": "/explorar.html",
+      "source": "/",
+      "permanent": false
+    }
   ]
 }
