@@ -5,6 +5,7 @@ import json
 import os
 from pathlib import Path
 import threading
+import time
 
 from playwright.sync_api import sync_playwright
 
@@ -26,6 +27,7 @@ with http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler) as server:
         def route_request(route):
             url = route.request.url
             if url.startswith(origin + "/api/"):
+                time.sleep(0.3)  # O catálogo local precisa continuar disponível.
                 route.fulfill(status=200, json=[])
             elif url.startswith(origin + "/"):
                 route.continue_()
@@ -72,6 +74,15 @@ with http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler) as server:
         page.get_by_label("Iluminação", exact=True).select_option("incerta")
         page.get_by_role("button", name="Filtros", exact=True).click()
         assert page.locator("#mapa-lista li").count() >= 36
+        page.get_by_role("button", name="Filtros", exact=True).click()
+        page.get_by_label("Iluminação", exact=True).select_option("")
+        page.get_by_label("Tipo de local", exact=True).select_option("centro")
+        page.get_by_role("button", name="Filtros", exact=True).click()
+        assert page.locator("#mapa-lista li").count() == 2
+        page.locator("#mapa-lista button", has_text="CIEF").click()
+        page.get_by_text("Aulas por matrícula", exact=True).wait_for()
+        assert page.get_by_role("link", name="Agência Brasília · programação e matrícula").is_visible()
+        assert page.locator(".leaflet-popup-content").filter(has_text="Aulas por matrícula").get_by_role("button", name="Marcar Partida Nesta Quadra").count() == 0
         page.get_by_role("link", name="Voltar para Explorar").click()
         assert page.get_by_role("heading", name="Quem tá a fim de jogar?").is_visible()
         assert not errors, errors

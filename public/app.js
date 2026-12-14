@@ -519,6 +519,25 @@ const IPEDF_COURTS = IPEDF_COURT_COORDINATES.map(([id, region, address, lat, lng
   lng
 }));
 
+// Fontes de acesso para locais institucionais. Não confirmam cada quadra ou seu estado atual.
+const COURT_ACCESS_REVIEW = {
+  "bsb-norte-unb": {
+    access: "Reserva institucional",
+    accessSource: "https://esporte.unb.br/reservas/",
+    accessSourceName: "UnB · regras de reserva",
+    detail: "Consulte a disponibilidade e as regras de autorização da UnB.",
+  },
+  "bsb-sul-cief": {
+    access: "Aulas por matrícula",
+    accessSource: "https://www.agenciabrasilia.df.gov.br/noticias/-/asset_publisher/HQqYoQU8Abwm/content/centro-interescolar-de-esportes-oferece-2-mil-vagas-em-2026",
+    accessSourceName: "Agência Brasília · programação e matrícula",
+    detail: "Consulte o público atendido, as modalidades e as vagas com o Cief.",
+  },
+};
+function courtAccess(court) {
+  return COURT_ACCESS_REVIEW[court.id] ?? null;
+}
+
 class MarcaAiApp {
   constructor() {
     this.currentUser = this.loadUser();
@@ -696,9 +715,10 @@ class MarcaAiApp {
     this.updateUserUI();
     this.initMap();
     this.initCourtDirectory();
+    // A lista de quadras é local: o mapa não deve esperar a rede de partidas.
+    this.renderPublicCourtMarkers();
     await this.loadMatches();
     this.renderSidebarMatches();
-    this.renderPublicCourtMarkers();
     this.renderMapMarkers();
     this.bindEvents();
     this.updateCounters();
@@ -709,6 +729,9 @@ class MarcaAiApp {
     const count = document.getElementById("public-court-count");
     if (count) count.textContent = String(this.publicCourts.length);
     const presets = document.getElementById("form-preset-court");
+    if (presets && document.documentElement.classList.contains("mapa-app")) {
+      Array.from(presets.options).filter(option => COURT_ACCESS_REVIEW[option.value]).forEach(option => option.remove());
+    }
     const regionSelect = document.getElementById("df-region-select");
     const regions = new Map();
     for (const court of IPEDF_COURTS) {
@@ -980,11 +1003,15 @@ class MarcaAiApp {
 
       const marker = L.marker([court.lat, court.lng], { icon: courtIcon }).addTo(this.map);
 
+      const inMobileMap = document.documentElement.classList.contains("mapa-app");
+      const access = inMobileMap ? courtAccess(court) : null;
+      const legacy = inMobileMap && court.source !== "IPEDF";
+      const sourceNote = legacy ? "Cadastro anterior: estrutura e estado atual ainda não conferidos." : "";
       marker.bindPopup(`
         <div style="font-family: Montserrat, sans-serif; padding: 4px; min-width: 220px;">
           <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
             <span class="court-catalog-tag" style="font-size: 10px; background: rgba(220, 38, 38, 0.15); color: #ef4444; border: 1px solid rgba(220, 38, 38, 0.3); font-weight: 800; padding: 2px 6px; border-radius: 4px; display: inline-flex; align-items: center; gap: 4px;">
-              <svg viewBox="0 0 24 16" width="12" height="8" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="1" width="22" height="14" rx="1.5"/><line x1="12" y1="1" x2="12" y2="15"/><circle cx="12" cy="8" r="3"/></svg> Quadra Pública DF
+              <svg viewBox="0 0 24 16" width="12" height="8" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="1" width="22" height="14" rx="1.5"/><line x1="12" y1="1" x2="12" y2="15"/><circle cx="12" cy="8" r="3"/></svg> ${access ? "Centro esportivo" : "Quadra Pública DF"}
             </span>
             <span style="font-size: 10px; color: #64748b; font-weight: 600;">${court.region}</span>
           </div>
@@ -993,9 +1020,13 @@ class MarcaAiApp {
           <div style="background: #f8fafc; border-radius: 6px; padding: 6px; margin-bottom: 8px; font-size: 11px; display: flex; flex-direction: column; gap: 2px;">
             <div><strong>Esportes:</strong> ${court.sports.join(", ") || "Modalidades não informadas"}</div>
             <div><strong>Piso:</strong> ${court.surface}</div>
-            <div>${court.hasLighting === null ? 'Iluminação não informada' : court.hasLighting ? '💡 Iluminação Noturna Ativa' : '☀️ Uso Diurno'}</div>
+            <div>${court.hasLighting == null ? "Iluminação não informada" : inMobileMap ? (court.hasLighting ? "Iluminação cadastrada · confirme se funciona" : "Sem iluminação no cadastro · confirme no local") : (court.hasLighting ? "💡 Iluminação Noturna Ativa" : "☀️ Uso Diurno")}</div>
+            ${inMobileMap ? '<div><strong>Cobertura, cestas e rede:</strong> Não informadas</div>' : ''}
           </div>
           ${court.source === "IPEDF" ? '<p style="font-size: 11px; color: #475569;">Fonte: <a href="https://catalogo.ipe.df.gov.br/layers/geonode_data:geonode:mobiliario_esporte_lazer/metadata_detail" target="_blank" rel="noopener noreferrer">IPEDF</a>. Confirme acesso e conservação no local.</p>' : ""}
+          ${sourceNote ? `<p class="mapa-dados-nota">${sourceNote}</p>` : ""}
+          ${inMobileMap && !access ? '<p class="mapa-dados-nota"><strong>Acesso:</strong> confirme as condições no local.</p>' : ""}
+          ${access ? `<p class="mapa-dados-nota"><strong>${access.access}</strong><br>${access.detail}<br><a href="${access.accessSource}" target="_blank" rel="noopener noreferrer">${access.accessSourceName}</a></p>` : `
           <div class="court-legend-badge">
             <span>👑 Lenda Local:</span> <strong>${this.getCourtLeaderboard(court.id).legend ? this.getCourtLeaderboard(court.id).legend.name : 'Seja o Primeiro!'}</strong> (${this.getCourtLeaderboard(court.id).legend ? this.getCourtLeaderboard(court.id).legend.matches : 0} jogos)
           </div>
@@ -1026,6 +1057,7 @@ class MarcaAiApp {
             </svg>
             <span>Marcar Partida Nesta Quadra</span>
           </button>
+          `}
         </div>
       `);
 

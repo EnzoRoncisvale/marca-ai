@@ -5,7 +5,7 @@
     const byId = id => document.getElementById(id);
     const field = byId("mapa-termo"), clear = byId("mapa-limpar");
     const filters = byId("mapa-filtros"), options = byId("mapa-opcoes");
-    const sport = byId("mapa-esporte"), light = byId("mapa-luz");
+    const sport = byId("mapa-esporte"), light = byId("mapa-luz"), access = byId("mapa-acesso");
     const results = byId("mapa-resultados"), status = byId("mapa-estado"), list = byId("mapa-lista");
     const normalize = value => String(value ?? "").normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
     const entries = app.publicCourts.map(court => ({court, index: normalize([court.name, court.address, court.region, court.venue].join(" "))}));
@@ -21,17 +21,21 @@
     }
     window.marcaFecharBusca = close;
     function focusCourt(court) {
-      close();
       const marker = app.courtMarkers[court.id];
-      if (!marker) return;
+      if (!marker) {
+        status.textContent = "A quadra ainda não apareceu no mapa. Tente novamente.";
+        return;
+      }
+      close();
       app.map.setView([court.lat, court.lng], 16, {animate:false});
       marker.openPopup();
     }
     function render() {
       const pieces = normalize(field.value).trim().split(/\s+/).filter(Boolean);
-      const filtered = Boolean(sport.value || light.value);
+      const filtered = Boolean(sport.value || light.value || access.value);
       hits = entries.filter(({court, index}) => pieces.every(piece => index.includes(piece)) &&
         (!sport.value || court.sports?.includes(sport.value)) &&
+        (!access.value || (access.value === "centro") === Boolean(courtAccess(court))) &&
         (!light.value || (light.value === "sim" ? court.hasLighting === true : light.value === "nao" ? court.hasLighting === false : court.hasLighting == null)));
       clear.hidden = !field.value;
       list.replaceChildren();
@@ -43,7 +47,7 @@
         const li = document.createElement("li"), button = document.createElement("button"), subtitle = document.createElement("small");
         button.type = "button";
         button.textContent = court.name;
-        subtitle.textContent = court.region;
+        subtitle.textContent = [court.region, courtAccess(court)?.access].filter(Boolean).join(" · ");
         button.append(subtitle);
         button.addEventListener("click", () => focusCourt(court));
         li.append(button);
@@ -58,9 +62,10 @@
     });
     sport.addEventListener("change", render);
     light.addEventListener("change", render);
+    access.addEventListener("change", render);
     field.addEventListener("input", () => {options.hidden = true; filters.setAttribute("aria-expanded", "false"); render();});
     field.addEventListener("focus", render);
-    clear.addEventListener("click", () => {field.value = ""; sport.value = ""; light.value = ""; field.focus(); render();});
+    clear.addEventListener("click", () => {field.value = ""; sport.value = ""; light.value = ""; access.value = ""; field.focus(); render();});
     byId("mapa-busca").addEventListener("submit", event => {
       event.preventDefault();
       if (hits.length === 1) focusCourt(hits[0].court);

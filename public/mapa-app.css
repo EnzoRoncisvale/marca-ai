@@ -31,3 +31,4 @@
 .mapa-app .modal-card .btn-primary{background:#dafe79;color:#142920;box-shadow:none}
 .mapa-app .leaflet-popup-content .court-catalog-tag{background:#e9f5e9!important;color:#174f39!important;border-color:#b8d7be!important}
 #mapa-opcoes>div{display:grid;gap:4px;margin:6px}#mapa-opcoes label{margin:0}
+.mapa-app .mapa-dados-nota{margin:.28rem 0;font-size:11px;line-height:1.35;color:#365342}
