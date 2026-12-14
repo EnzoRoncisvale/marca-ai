@@ -11,6 +11,10 @@
     const entries = app.publicCourts.map(court => ({court, index: normalize([court.name, court.address, court.region, court.venue].join(" "))}));
     const sports = [...new Set(entries.flatMap(({court}) => court.sports ?? []))].sort((a,b) => a.localeCompare(b, "pt-BR"));
     for (const value of sports) sport.add(new Option(value, value));
+    byId("btn-submit-partida").textContent = "Simular sem enviar";
+    byId("create-match-modal").querySelector(".modal-title span").textContent = "Teste · sem envio ou reserva";
+    byId("form-court-type").prepend(new Option("Acesso não confirmado", ""));
+    byId("form-sport").prepend(new Option("Escolha o esporte do encontro", ""));
     let hits = [];
     function close() {
       const wasOpen = !results.hidden || !options.hidden;
@@ -37,7 +41,7 @@
         (!sport.value || court.sports?.includes(sport.value)) &&
         (!access.value || (access.value === "centro") === Boolean(courtAccess(court))) &&
         (!light.value || (light.value === "sim" ? court.hasLighting === true : light.value === "nao" ? court.hasLighting === false : court.hasLighting == null)));
-      clear.hidden = !field.value;
+      clear.hidden = !field.value && !filtered;
       list.replaceChildren();
       const open = pieces.length > 0 || filtered;
       results.hidden = !open || !options.hidden;
@@ -74,7 +78,23 @@
         app.map.fitBounds(hits.map(({court}) => [court.lat, court.lng]), {padding:[36,76], maxZoom:16});
       }
     });
-    document.addEventListener("keydown", event => {if (event.key === "Escape" && close()) event.preventDefault();});
+    window.marcaVoltar = () => {
+      if (document.querySelector(".modal-backdrop.active")) app.closeAllModals();
+      else if (close()) return true;
+      else if (document.querySelector(".leaflet-popup")) app.map.closePopup();
+      else location.replace("./explorar.html");
+      return true;
+    };
+    document.addEventListener("keydown", event => {
+      if (event.key === "Escape" && !event.repeat) {
+        event.preventDefault();
+        window.marcaVoltar();
+      }
+    }, true);
+    byId("mapa-busca").closest("header").querySelector(".mapa-voltar").onclick = event => {
+      event.preventDefault();
+      location.replace("./explorar.html");
+    };
     app.map?.on("click", close);
   });
 })();

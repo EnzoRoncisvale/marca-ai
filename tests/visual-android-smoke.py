@@ -5,7 +5,7 @@ import json
 import os
 from pathlib import Path
 import threading
-import time
+
 
 from playwright.sync_api import sync_playwright
 
@@ -20,15 +20,16 @@ with http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler) as server:
     origin = f"http://127.0.0.1:{server.server_port}"
     with sync_playwright() as pw:
         browser = pw.chromium.launch(executable_path=os.environ.get("CHROMIUM_PATH", "/usr/bin/chromium"), args=["--no-sandbox"])
-        page = browser.new_page(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True)
+        page = browser.new_page(viewport={"width": 320, "height": 568}, color_scheme="dark", is_mobile=True, has_touch=True)
         errors = []
+        api = []
         page.set_default_timeout(7000)
         page.on("pageerror", lambda error: errors.append(str(error)))
         def route_request(route):
             url = route.request.url
-            if url.startswith(origin + "/api/"):
-                time.sleep(0.3)  # O catálogo local precisa continuar disponível.
-                route.fulfill(status=200, json=[])
+            if "/api/" in url:
+                api.append(route.request.method)
+                route.abort()
             elif url.startswith(origin + "/"):
                 route.continue_()
             else:
@@ -55,6 +56,8 @@ with http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler) as server:
         assert page.locator(".mapa-topo").is_visible()
         assert not page.locator(".navbar").is_visible()
         busca = page.get_by_role("searchbox", name="Buscar quadra ou bairro")
+        page.locator("#mapa-rede").wait_for()
+        assert page.evaluate("document.documentElement.scrollWidth === innerWidth")
         busca.fill("sem resultados xyz")
         assert page.get_by_text("Nenhuma quadra encontrada.", exact=False).is_visible()
         busca.fill("ceilandia")
@@ -67,16 +70,35 @@ with http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler) as server:
         page.get_by_role("button", name="Marcar Partida Nesta Quadra").click()
         assert page.locator(".modal-backdrop.active").count() == 1
         assert page.locator("#form-preset-court").input_value().startswith("df-ipedf-")
-        page.evaluate("window.marcaApp.closeAllModals()")
+        assert page.locator("#form-address").input_value() == "QNO 5/7, Ceilândia - DF"
+        assert page.locator("#form-sport").input_value() == ""
+        assert page.locator("#form-lighting").evaluate("e => e.indeterminate")
+        assert page.get_by_text("Simular sem enviar").is_visible()
+        page.locator("#create-match-form").get_by_text("Cancelar").click()
+        assert not page.locator(".modal-backdrop.active").count()
+        busca.fill("qno")
+        busca.press("Enter")
+        page.locator("#map").get_by_text("Iluminação não informada", exact=True).wait_for()
+        page.get_by_role("button", name="Marcar Partida Nesta Quadra").click()
+        page.keyboard.press("Escape")
+        assert not page.locator(".modal-backdrop.active").count()
+        if page.locator(".leaflet-popup").count():
+            page.keyboard.press("Escape")
+            page.locator(".leaflet-popup").wait_for(state="hidden")
         page.get_by_role("button", name="Limpar busca").click()
         assert busca.input_value() == ""
         page.get_by_role("button", name="Filtros", exact=True).click()
         page.get_by_label("Iluminação", exact=True).select_option("incerta")
         page.get_by_role("button", name="Filtros", exact=True).click()
         assert page.locator("#mapa-lista li").count() >= 36
+        page.get_by_role("button", name="Limpar busca").click()
+        assert page.locator("#mapa-resultados").is_hidden()
         page.get_by_role("button", name="Filtros", exact=True).click()
         page.get_by_label("Iluminação", exact=True).select_option("")
-        page.get_by_label("Tipo de local", exact=True).select_option("centro")
+        access = page.get_by_label("Tipo de local", exact=True)
+        access.select_option("quadra")
+        assert page.locator("#mapa-lista li").count() == 62
+        access.select_option("centro")
         page.get_by_role("button", name="Filtros", exact=True).click()
         assert page.locator("#mapa-lista li").count() == 2
         page.locator("#mapa-lista button", has_text="CIEF").click()
@@ -85,6 +107,13 @@ with http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler) as server:
         assert page.locator(".leaflet-popup-content").filter(has_text="Aulas por matrícula").get_by_role("button", name="Marcar Partida Nesta Quadra").count() == 0
         page.get_by_role("link", name="Voltar para Explorar").click()
         assert page.get_by_role("heading", name="Quem tá a fim de jogar?").is_visible()
+        page.get_by_role("button", name="Mapa", exact=True).click()
+        busca.fill("ceilandia")
+        busca.press("Escape")
+        assert page.locator("#mapa-resultados").is_hidden()
+        page.keyboard.press("Escape")
+        page.get_by_role("heading", name="Quem tá a fim de jogar?").wait_for()
+        assert not api, api
         assert not errors, errors
         browser.close()
     server.shutdown()

@@ -1,3 +1,4 @@
+const demoMap = document.documentElement.classList.contains("mapa-app");
 // Base URL da API para suportar tanto Web quanto APK Android nativo (Capacitor)
 const API_BASE_URL = (typeof window !== "undefined" && ((window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()) || window.location.protocol === "file:" || (window.location.hostname === "localhost" && !window.location.port))) ? "https://marca-ai-kappa.vercel.app" : "";
 
@@ -666,6 +667,11 @@ class MarcaAiApp {
   }
 
   async loadMatches() {
+    // A demonstração não lê o cache antigo nem sincroniza partidas.
+    if (demoMap) {
+      this.matches = [];
+      return;
+    }
     const saved = localStorage.getItem("marca_ai_sqlite_cache");
     const localMatches = saved ? JSON.parse(saved) : [];
 
@@ -677,19 +683,6 @@ class MarcaAiApp {
         if (Array.isArray(serverMatches) && serverMatches.length > 0) {
           this.matches = serverMatches;
           this.saveLocalCache();
-          return;
-        } else if (localMatches.length > 0) {
-          // Se o container serverless iniciou limpo, re-sincroniza com as partidas locais salvas
-          for (const m of localMatches) {
-            try {
-              await fetch(API_BASE_URL + "/api/partidas", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: jsonPayload(m)
-              });
-            } catch (_) {}
-          }
-          this.matches = localMatches;
           return;
         } else {
           this.matches = [];
@@ -800,6 +793,13 @@ class MarcaAiApp {
     };
 
     // Adiciona Mapa de Ruas (OpenStreetMap) como camada ativa e confiável
+    if (demoMap) {
+      const notice = document.getElementById("mapa-rede");
+      for (const layer of Object.values(this.layers)) {
+        layer.on("tileerror", () => { if (this.map.hasLayer(layer)) notice.hidden = false; });
+        layer.on("tileload", () => { if (this.map.hasLayer(layer)) notice.hidden = true; });
+      }
+    }
     ruasLayer.addTo(this.map);
 
     // Seletor de Camadas nativo do Leaflet (apenas Ruas e Satelite)
@@ -1011,7 +1011,7 @@ class MarcaAiApp {
         <div style="font-family: Montserrat, sans-serif; padding: 4px; min-width: 220px;">
           <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
             <span class="court-catalog-tag" style="font-size: 10px; background: rgba(220, 38, 38, 0.15); color: #ef4444; border: 1px solid rgba(220, 38, 38, 0.3); font-weight: 800; padding: 2px 6px; border-radius: 4px; display: inline-flex; align-items: center; gap: 4px;">
-              <svg viewBox="0 0 24 16" width="12" height="8" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="1" width="22" height="14" rx="1.5"/><line x1="12" y1="1" x2="12" y2="15"/><circle cx="12" cy="8" r="3"/></svg> ${access ? "Centro esportivo" : "Quadra Pública DF"}
+              <svg viewBox="0 0 24 16" width="12" height="8" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="1" width="22" height="14" rx="1.5"/><line x1="12" y1="1" x2="12" y2="15"/><circle cx="12" cy="8" r="3"/></svg> ${access ? "Centro esportivo" : inMobileMap ? "Acesso não confirmado" : "Quadra Pública DF"}
             </span>
             <span style="font-size: 10px; color: #64748b; font-weight: 600;">${court.region}</span>
           </div>
@@ -1021,7 +1021,7 @@ class MarcaAiApp {
             <div><strong>Esportes:</strong> ${court.sports.join(", ") || "Modalidades não informadas"}</div>
             <div><strong>Piso:</strong> ${court.surface}</div>
             <div>${court.hasLighting == null ? "Iluminação não informada" : inMobileMap ? (court.hasLighting ? "Iluminação cadastrada · confirme se funciona" : "Sem iluminação no cadastro · confirme no local") : (court.hasLighting ? "💡 Iluminação Noturna Ativa" : "☀️ Uso Diurno")}</div>
-            ${inMobileMap ? '<div><strong>Cobertura, cestas e rede:</strong> Não informadas</div>' : ''}
+            ${inMobileMap ? '<div><strong>Cobertura, cestas, postes e rede instalada:</strong> Não informadas</div>' : ''}
           </div>
           ${court.source === "IPEDF" ? '<p style="font-size: 11px; color: #475569;">Fonte: <a href="https://catalogo.ipe.df.gov.br/layers/geonode_data:geonode:mobiliario_esporte_lazer/metadata_detail" target="_blank" rel="noopener noreferrer">IPEDF</a>. Confirme acesso e conservação no local.</p>' : ""}
           ${sourceNote ? `<p class="mapa-dados-nota">${sourceNote}</p>` : ""}
@@ -1059,7 +1059,7 @@ class MarcaAiApp {
           </button>
           `}
         </div>
-      `);
+      `, inMobileMap ? {maxWidth: Math.min(300, window.innerWidth - 60), autoPanPaddingTopLeft: [8, 82]} : {});
 
       this.courtMarkers[court.id] = marker;
     });
@@ -1112,10 +1112,15 @@ class MarcaAiApp {
     if (addressEl) addressEl.value = court.address;
 
     const courtTypeEl = document.getElementById("form-court-type");
-    if (courtTypeEl) courtTypeEl.value = court.courtType;
+    if (courtTypeEl) courtTypeEl.value = demoMap ? "" : court.courtType;
 
     const lightingEl = document.getElementById("form-lighting");
-    if (lightingEl) lightingEl.checked = court.hasLighting === true;
+    if (lightingEl) {
+      lightingEl.checked = court.hasLighting === true;
+      lightingEl.indeterminate = demoMap && court.hasLighting == null;
+      if (demoMap) document.querySelector('label[for="form-lighting"]').textContent =
+        court.hasLighting == null ? "Iluminação não informada" : "Iluminação no cadastro · confirme no local";
+    }
 
     const latEl = document.getElementById("form-lat");
     if (latEl) latEl.value = court.lat;
@@ -1130,6 +1135,7 @@ class MarcaAiApp {
 
     // Seleciona modalidade correspondente no select
     const sportEl = document.getElementById("form-sport");
+    if (demoMap && sportEl) sportEl.value = "";
     if (sportEl && court.defaultSport) {
       for (let i = 0; i < sportEl.options.length; i++) {
         if (sportEl.options[i].value.toLowerCase().includes(court.defaultSport.toLowerCase())) {
@@ -1432,6 +1438,11 @@ class MarcaAiApp {
 
   async handleCreateMatchSubmit(e) {
     e.preventDefault();
+    if (demoMap) {
+      this.closeCreateModal();
+      this.showToast("Simulação concluída. Nada foi salvo ou enviado.");
+      return;
+    }
 
     const submitBtn = document.getElementById("btn-submit-partida");
     if (submitBtn) {
@@ -2210,17 +2221,12 @@ class MarcaAiApp {
   }
 
   deleteAccount() {
-    const confirmed = window.confirm(
-      "Atenção: Tem certeza que deseja excluir permanentemente sua conta do Marca Aí?\n\n" +
-      "Seus dados de perfil, preferências e presenças em partidas salvas neste dispositivo serão removidos conforme as diretrizes da LGPD e Google Play.\n\n" +
-      "Esta ação é irreversível."
-    );
-    if (!confirmed) return;
+    if (!window.confirm("Limpar o perfil e o cache de partidas deste dispositivo? Nenhuma conta será excluída no servidor.")) return;
 
     localStorage.removeItem("marca_ai_user");
     localStorage.removeItem("marca_ai_sqlite_cache");
     this.closeAllModals();
-    this.showToast("Sua conta e dados foram excluídos.");
+    this.showToast("Perfil e cache locais removidos.");
     setTimeout(() => {
       window.location.href = "login.html";
     }, 1200);

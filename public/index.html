@@ -35,6 +35,7 @@
   <link rel="shortcut icon" href="assets/img/marca-ai-short.svg" type="image/svg+xml">
 </head>
 <body>
+  <div hidden role="status" id="mapa-rede">Mapa incompleto · busque pelo nome ou bairro</div>
   <header class="mapa-topo" aria-label="Mapa de quadras">
     <a class="mapa-voltar" href="./explorar.html" aria-label="Voltar para Explorar">‹</a>
     <span class="mapa-m" role="img" aria-label="Marca Aí!"></span>
@@ -725,9 +726,9 @@
           </button>
 
           <div style="margin-top: 1rem; padding-top: 0.75rem; border-top: 1px solid #1e293b; display: flex; justify-content: space-between; align-items: center;">
-            <span style="font-size: 0.75rem; color: #64748b;">Dados e Privacidade (LGPD)</span>
+            <span style="font-size: 0.75rem; color: #64748b;">Dados neste dispositivo</span>
             <button type="button" onclick="window.marcaApp.deleteAccount()" style="background: none; border: none; color: #ef4444; font-size: 0.75rem; text-decoration: underline; cursor: pointer; padding: 4px;">
-              <i class="fa-solid fa-trash-can"></i> Excluir Minha Conta
+              <i class="fa-solid fa-trash-can"></i> Limpar perfil e cache locais
             </button>
           </div>
         </form>

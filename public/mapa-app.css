@@ -32,3 +32,10 @@
 .mapa-app .leaflet-popup-content .court-catalog-tag{background:#e9f5e9!important;color:#174f39!important;border-color:#b8d7be!important}
 #mapa-opcoes>div{display:grid;gap:4px;margin:6px}#mapa-opcoes label{margin:0}
 .mapa-app .mapa-dados-nota{margin:.28rem 0;font-size:11px;line-height:1.35;color:#365342}
+#mapa-rede{position:absolute;bottom:22px;left:50%;transform:translateX(-50%);width:max-content;max-width:90vw;z-index:401;background:#12382c;color:white;padding:6px 10px;border-radius:10px;font-size:12px;pointer-events:none}
+.mapa-app .leaflet-popup-content{max-height:calc(100dvh - 170px);overflow:auto}
+.mapa-app .leaflet-popup-content :is(.court-legend-badge,.btn-court-leaderboard){display:none!important}
+.mapa-app #mapa-opcoes select{max-width:100%;min-width:0;background:#fff;color:#12382c}
+.mapa-app #mapa-opcoes>div{grid-template-columns:minmax(0,1fr)}
+.mapa-app #create-match-modal{z-index:2000}
+.mapa-app #btn-submit-partida{background:#dafe79!important;color:#12382c!important}

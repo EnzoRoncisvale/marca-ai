@@ -43,7 +43,7 @@ function paint(focus=false){
 }
 document.addEventListener('click',ev=>{
  const b=ev.target.closest('[data-a]');if(!b)return;const [a,v]=b.dataset.a.split(':');live.textContent='';
- if(a==='map'){window.location.assign('./index.html?visual=v2');return}
+ if(a==='map'){window.location.replace('./index.html?visual=v2');return}
  if(a==='filter'){filter=v;paint();main.querySelector('[aria-pressed=true]').focus();return}
  if(v)place=places.find(p=>p.id===v);
  if(a==='join'){joined[v]=true;page='chat';live.textContent='Você demonstrou interesse. Nenhuma confirmação ou reserva foi feita.'}
