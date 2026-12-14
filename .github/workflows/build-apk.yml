@@ -43,7 +43,8 @@ jobs:
           ./gradlew assembleDebug bundleRelease --stacktrace
 
       - name: Verify APK signature
-        run: "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose android/app/build/outputs/apk/debug/app-debug.apk
+        run: |
+          $ANDROID_HOME/build-tools/36.0.0/apksigner verify --verbose android/app/build/outputs/apk/debug/app-debug.apk
 
       - name: Upload Debug APK Artifact (Instalação Direta)
         uses: actions/upload-artifact@v4
