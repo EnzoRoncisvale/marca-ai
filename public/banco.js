@@ -11,18 +11,22 @@ async function iniciarBanco() {
   const action = (key,text,cls='sub') => '<button type="button" class="'+cls+'" data-local="'+key+'">'+text+'</button>';
   const options = values => values.map(v=>'<option>'+e(v)+'</option>').join('');
   async function request(path,data) {
-    const response = await fetch(window.webBanco?'/encontros-api?op='+path:'/local/'+path,data ? {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)} : {});
+    const response = await fetch('/encontros-api?op='+encodeURIComponent(path),data ? {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)} : {});
     const json = await response.json();
     if (window.webBanco && path==='state' && json.provider!=='supabase' && response.ok)
       throw Error('Serviço de teste indisponível.');
     if (!response.ok) {if(response.status===401 && path!=='login') account(); throw Error(json.error);}
     return json;
   }
-  function account(signup=false) {
-    const pg=!!state.provider;
-    main.innerHTML=intro('Explorar · teste privado',signup?'Crie uma conta':'Entre para jogar',pg?(state.provider==='fixture'?'Autenticação simulada e PostgreSQL temporário. Use dados fictícios.':'Entre com uma conta fictícia já confirmada no projeto de teste.'): 'Use um apelido fictício e uma senha exclusiva de teste. Os dados ficam neste computador.')+
-      '<form class="panel form" data-local-form="'+(signup?'signup':'login')+'"><label for="handle">'+(pg?'E-mail de teste':'Usuário')+'</label><input id="handle" type="'+(pg?'email':'text')+'"  name="handle" required autocomplete="username" maxlength="'+(pg?254:24)+'" ><label for="password">Senha de teste</label><input id="password" name="password" type="password" autocomplete="'+(signup?'new':'current')+'-password" required minlength="12" maxlength="128" placeholder="Mínimo de 12 caracteres"><button class="cta">'+(signup?'Cadastrar':'Entrar')+'</button>'+
-      (state.provider==='supabase'?'':action(signup?'login':'signup',signup?'Já tenho conta':'Criar conta'))+'</form>';
+  function account() {
+    main.innerHTML=intro('Explorar · teste privado','Entre para jogar',
+      'Use uma conta de teste confirmada. Os encontros desta prévia são fictícios.')+
+      '<form class="panel form" data-local-form="login">'+
+      '<label for="handle">E-mail de teste</label>'+
+      '<input id="handle" type="email" name="handle" required autocomplete="username" maxlength="254">'+
+      '<label for="password">Senha de teste</label>'+
+      '<input id="password" name="password" type="password" autocomplete="current-password" required maxlength="128">'+
+      '<button class="cta">Entrar</button></form>';
   }
   function feed() {
     main.innerHTML=intro('Explorar · @'+e(state.handle),'Quem tá a fim de jogar?','Encontros compartilhados neste banco de teste. Sem reserva de quadra.')+
@@ -46,7 +50,7 @@ async function iniciarBanco() {
     state=await request('state');
     nav.innerHTML=action('refresh','Explorar')+action('map','Mapa')+action('demo','Ver demo');
     if (state.provider) {
-      badge.textContent=state.provider==='fixture'?'LOGIN SIMULADO':'SUPABASE · TESTE';
+      badge.textContent='TESTE PRIVADO';
       document.querySelector('.aside .kicker').textContent=badge.textContent;
     }
     if (!state.handle) account();
@@ -63,7 +67,6 @@ async function iniciarBanco() {
     try {
       if(key==='map') return location.replace('./index.html?visual=v2');
       if(key==='demo') { location.hash='demo'; return location.reload(); }
-      if(!data && ['signup','login'].includes(key)) return account(key==='signup');
       if(!data && key==='create') return create();
       if(key.startsWith('join:')) await request('join',{id:key.slice(5)});
       else if(key!=='refresh') {
@@ -74,9 +77,10 @@ async function iniciarBanco() {
           return;
         }
       }
+      if(key==='logout') account();
       await refresh();
     } catch(err) {
-      if(!main.children.length) main.innerHTML=action('refresh','Tentar novamente');
+      if(!main.children.length || key==='refresh') main.innerHTML=action('refresh','Tentar novamente');
       const error=document.createElement('p');
       error.className='local-error';
       error.setAttribute('role','alert');
@@ -95,6 +99,7 @@ async function iniciarBanco() {
     run(f.dataset.localForm,Object.fromEntries(new FormData(f)));
   });
   if(window.webBanco) nav.innerHTML=action('refresh','Explorar')+action('map','Mapa')+action('demo','Ver demo');
+  window.addEventListener('pageshow',event=>{if(event.persisted) location.reload();});
   await run('refresh');
 }
 if(location.hash==='#demo') {
