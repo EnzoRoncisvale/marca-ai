@@ -12,6 +12,8 @@ async function iniciarBanco() {
   const options = values => values.map(v=>'<option>'+e(v)+'</option>').join('');
   async function request(path,data) {
     const response = await fetch('/encontros-api?op='+encodeURIComponent(path),data ? {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)} : {});
+    if(!response.headers.get('content-type')?.includes('application/json'))
+      throw Error('Reabra a prévia para confirmar o acesso.');
     const json = await response.json();
     if (window.webBanco && path==='state' && json.provider!=='supabase' && response.ok)
       throw Error('Serviço de teste indisponível.');
@@ -84,7 +86,7 @@ async function iniciarBanco() {
       const error=document.createElement('p');
       error.className='local-error';
       error.setAttribute('role','alert');
-      error.textContent=err instanceof TypeError ? 'Servidor local indisponível. Confira a conexão e tente de novo.' : err.message;
+      error.textContent=err instanceof TypeError ? 'Não foi possível conectar. Confira a rede e tente de novo.' : err.message;
       (main.querySelector('form') || main).append(error);
     } finally {busy=false;}
   }

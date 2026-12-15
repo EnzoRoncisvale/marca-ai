@@ -114,5 +114,7 @@
       location.replace("./explorar.html");
     };
     app.map?.on("click", close);
+    // O campo pode receber texto antes de o Leaflet terminar de iniciar.
+    if (field.value.trim()) render();
   });
 })();
