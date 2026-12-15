@@ -24,6 +24,24 @@
       return wasOpen;
     }
     window.marcaFecharBusca = close;
+    // A WebView muda de tamanho durante o fechamento do teclado virtual.
+    let adjust;
+    function fitPopup() {
+      clearTimeout(adjust);
+      adjust = setTimeout(() => {
+        const popup = document.querySelector('.leaflet-popup');
+        if (!popup || !app.map) return;
+        app.map.invalidateSize({pan:false, animate:false});
+        const top = document.querySelector('.mapa-topo').getBoundingClientRect().bottom + 8;
+        const rect = popup.getBoundingClientRect();
+        const dy = Math.min(0, rect.top - top);
+        if (dy < -1) app.map.panBy([0, Math.floor(dy)], {animate:false});
+      }, 750);
+    }
+    window.visualViewport?.addEventListener('resize', fitPopup);
+    window.addEventListener('resize', fitPopup);
+    app.map?.on('popupopen', fitPopup);
+    app.map?.on('dragstart popupclose', () => clearTimeout(adjust));
     function focusCourt(court) {
       const marker = app.courtMarkers[court.id];
       if (!marker) {

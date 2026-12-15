@@ -8,6 +8,9 @@
 <div class="layout"><aside class="aside"><div class="kicker">Versão Android de teste</div><h1>A quadra é o ponto de encontro.</h1><p>De duas pessoas batendo bola a uma pelada cheia. Descubra onde a turma está a fim de jogar.</p><p class="muted">Os encontros, as conversas e as métricas de Explorar usam dados de teste. A aba Mapa abre o mapa real de quadras do DF.</p></aside>
 <div class="phone"><header class="brand"><img class="logo-original" src="assets/img/marca-ai-short-verde.svg" alt="Marca Aí!" width="137" height="92"><span class="badge">DEMO · DADOS FICTÍCIOS</span></header><main class="main" id="main"></main><div class="announce" id="live" role="status"></div><nav class="nav" id="nav" aria-label="Navegação"></nav></div></div>
 <script>
+window.webBanco=location.protocol==='https:' && location.hostname!=='marca-ai-kappa.vercel.app' && location.hostname!=='localhost' && !window.Capacitor;
+</script>
+<script>
 const places=[
 {id:'guara',name:'Quadra do Ipê',region:'Guará',type:'Quadra aberta',sports:['Vôlei','Futsal'],access:'Acesso livre',when:'Hoje · 16h–18h',count:2,sport:'Vôlei',facts:['Postes no local','Não informada','Não aplicável','Sem cobertura','Não informada'],pin:[46,52]},
 {id:'cei',name:'Praça do Cerrado',region:'Ceilândia',type:'Quadra aberta',sports:['Futebol','Basquete'],access:'Reserva',when:'Domingo · 9h–11h',count:3,sport:'Basquete',facts:['Não informados','Não informada','Duas cestas','Sem cobertura','Iluminada'],pin:[15,47]},
@@ -56,5 +59,12 @@ document.addEventListener('submit',ev=>{
  if(f.dataset.form==='chat'){const msg=data.get('message').trim();if(!msg)return;(threads[place.id]??=[]).push(msg);paint();document.getElementById('message').focus();live.textContent='Envio simulado. Nada foi enviado.'}
  if(f.dataset.form==='rhythm'){notes.push({date:data.get('date'),minutes:Number(data.get('minutes'))});paint();document.getElementById('minutes').focus();live.textContent='Atividade registrada só nesta demonstração.'}
 });
-paint();
+if(window.webBanco){
+  const script=document.createElement('script');
+  script.src='./banco.js';
+  script.onload=()=>{if(location.hash==='#demo')paint();else iniciarBanco()};
+  document.head.append(script);
+}
+else if (window.iniciarBanco && location.hash !== "#demo") iniciarBanco();
+else paint();
 </script></body></html>

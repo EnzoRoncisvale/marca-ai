@@ -1,6 +1,10 @@
 {
   "rewrites": [
     {
+      "source": "/encontros-api",
+      "destination": "/api/banco"
+    },
+    {
       "source": "/api/partidas/(.*)",
       "destination": "/api/partidas.py"
     },

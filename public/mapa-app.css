@@ -39,3 +39,7 @@
 .mapa-app #mapa-opcoes>div{grid-template-columns:minmax(0,1fr)}
 .mapa-app #create-match-modal{z-index:2000}
 .mapa-app #btn-submit-partida{background:#dafe79!important;color:#12382c!important}
+/* A ficha ocupa quase toda a largura em telefones pequenos. */
+@media(max-width:420px){
+  .mapa-app #map:has(.leaflet-popup) .leaflet-control-zoom{visibility:hidden}
+}

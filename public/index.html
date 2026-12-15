@@ -778,7 +778,16 @@
 
   <!-- Scripts: Leaflet Local e Aplicação -->
   <script src="assets/vendor/leaflet/leaflet.js"></script>
+  <script src="catalogo.js"></script>
   <script src="app.js"></script>
   <script src="mapa-app.js"></script>
+  <!-- web-map -->
+  <script>
+    if(location.protocol==='https:' && location.hostname!=='marca-ai-kappa.vercel.app' && location.hostname!=='localhost' && !window.Capacitor && document.documentElement.classList.contains('mapa-app')) {
+      document.addEventListener('DOMContentLoaded',()=>{
+        window.marcaApp.openCreateModalWithPreset=id=>location.replace('./explorar.html?quadra='+encodeURIComponent(id));
+      });
+    }
+  </script>
 </body>
 </html>

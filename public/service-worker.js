@@ -1,9 +1,10 @@
-const CACHE_NAME = 'marca-ai-v1';
+const CACHE_NAME = 'marca-ai-v2';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
   './login.html',
   './app.css',
+  './catalogo.js',
   './app.js',
   './manifest.json',
   './assets/img/marca-ai-logo.svg',
@@ -38,7 +39,7 @@ self.addEventListener('fetch', (event) => {
   const requestUrl = new URL(event.request.url);
 
   // Não intercepta chamadas de API do backend (sempre frescas na rede)
-  if (requestUrl.pathname.startsWith('/api/')) {
+  if (requestUrl.pathname === '/encontros-api' || requestUrl.pathname.startsWith('/api/')) {
     return;
   }
 
