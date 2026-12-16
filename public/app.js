@@ -1,3 +1,22 @@
+// Administração Regional do Plano Piloto, Relação de Equipamentos Públicos, pp. 10–11.
+// Localização apenas. Acesso ainda não revisado.
+const ASA_NORTE_COURTS = [
+  [285, "EQN 106/107", -15.768301, -47.885032, 11, "entrequadra 106 107 sqn 106/107"],
+  [267, "SQN 303", -15.780028, -47.885104, 10, "superquadra 303"],
+  [293, "SHCGN 713", -15.750240, -47.898079, 11, "quadra 713"],
+  [294, "SHCGN 713", -15.749904, -47.897345, 11, "quadra 713"],
+  [274, "SQN 315", -15.742139, -47.895521, 10, "superquadra 315"]
+].map(([id, block, lat, lng, page, alias]) => ({
+  id: `df-plano-piloto-${id}`,
+  name: `Quadra de esporte · ${block}${block === "SHCGN 713" ? " · ponto " + id : ""}`,
+  address: `${block}, Asa Norte, Brasília - DF`,
+  region: "Asa Norte", lat, lng,
+  aliases: [alias, block.replace(" ", ""), block.replace(/^[A-Z]+ /, "") + " Norte"],
+  sports: [], defaultSport: null, surface: "Não informado", hasLighting: null,
+  locationOnly: true, source: "Administração Regional do Plano Piloto", sourceId: id,
+  sourceUrl: `https://www.planopiloto.df.gov.br/documents/d/planopiloto/relacao-de-equipamentos-publicos#page=${page}`
+}));
+
 const demoMap = document.documentElement.classList.contains("mapa-app");
 // Base URL da API para suportar tanto Web quanto APK Android nativo (Capacitor)
 const API_BASE_URL = (typeof window !== "undefined" && ((window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()) || window.location.protocol === "file:" || (window.location.hostname === "localhost" && !window.location.port))) ? "https://marca-ai-kappa.vercel.app" : "";
@@ -40,7 +59,7 @@ class MarcaAiApp {
     this.map = null;
     this.markers = {};
     this.tempPin = null;
-    this.publicCourts = [...PRESET_PUBLIC_COURTS, ...IPEDF_COURTS];
+    this.publicCourts = [...PRESET_PUBLIC_COURTS, ...IPEDF_COURTS, ...ASA_NORTE_COURTS];
     this.showPublicCourts = true;
     this.currentLeaderboardCourtId = null;
 
@@ -495,13 +514,13 @@ class MarcaAiApp {
 
       const inMobileMap = document.documentElement.classList.contains("mapa-app");
       const access = inMobileMap ? courtAccess(court) : null;
-      const legacy = inMobileMap && court.source !== "IPEDF";
+      const legacy = inMobileMap && !court.source;
       const sourceNote = legacy ? "Cadastro anterior: estrutura e estado atual ainda não conferidos." : "";
       marker.bindPopup(`
         <div style="font-family: Montserrat, sans-serif; padding: 4px; min-width: 220px;">
           <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
             <span class="court-catalog-tag" style="font-size: 10px; background: rgba(220, 38, 38, 0.15); color: #ef4444; border: 1px solid rgba(220, 38, 38, 0.3); font-weight: 800; padding: 2px 6px; border-radius: 4px; display: inline-flex; align-items: center; gap: 4px;">
-              <svg viewBox="0 0 24 16" width="12" height="8" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="1" width="22" height="14" rx="1.5"/><line x1="12" y1="1" x2="12" y2="15"/><circle cx="12" cy="8" r="3"/></svg> ${access ? "Centro esportivo" : inMobileMap ? "Acesso não confirmado" : "Quadra Pública DF"}
+              <svg viewBox="0 0 24 16" width="12" height="8" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="1" width="22" height="14" rx="1.5"/><line x1="12" y1="1" x2="12" y2="15"/><circle cx="12" cy="8" r="3"/></svg> ${access ? "Centro esportivo" : (inMobileMap || court.locationOnly) ? "Acesso não confirmado" : "Quadra Pública DF"}
             </span>
             <span style="font-size: 10px; color: #64748b; font-weight: 600;">${court.region}</span>
           </div>
@@ -516,7 +535,10 @@ class MarcaAiApp {
           ${court.source === "IPEDF" ? '<p style="font-size: 11px; color: #475569;">Fonte: <a href="https://catalogo.ipe.df.gov.br/layers/geonode_data:geonode:mobiliario_esporte_lazer/metadata_detail" target="_blank" rel="noopener noreferrer">IPEDF</a>. Confirme acesso e conservação no local.</p>' : ""}
           ${sourceNote ? `<p class="mapa-dados-nota">${sourceNote}</p>` : ""}
           ${inMobileMap && !access ? '<p class="mapa-dados-nota"><strong>Acesso:</strong> confirme as condições no local.</p>' : ""}
-          ${access ? `<p class="mapa-dados-nota"><strong>${access.access}</strong><br>${access.detail}<br><a href="${access.accessSource}" target="_blank" rel="noopener noreferrer">${access.accessSourceName}</a></p>` : `
+          ${court.locationOnly ? `
+          <p class="mapa-dados-nota">Horários e acessibilidade não informados.</p>
+          <a href="${court.sourceUrl}" target="_blank" rel="noopener noreferrer">${court.source} · ID ${court.sourceId}</a>
+          ` : access ? `<p class="mapa-dados-nota"><strong>${access.access}</strong><br>${access.detail}<br><a href="${access.accessSource}" target="_blank" rel="noopener noreferrer">${access.accessSourceName}</a></p>` : `
           <div class="court-legend-badge">
             <span>👑 Lenda Local:</span> <strong>${this.getCourtLeaderboard(court.id).legend ? this.getCourtLeaderboard(court.id).legend.name : 'Seja o Primeiro!'}</strong> (${this.getCourtLeaderboard(court.id).legend ? this.getCourtLeaderboard(court.id).legend.matches : 0} jogos)
           </div>
@@ -565,7 +587,7 @@ class MarcaAiApp {
         btn.style.background = "rgba(220, 38, 38, 0.22)";
         btn.style.color = "#fca5a5";
         btn.style.borderColor = "#dc2626";
-        this.showToast(`🏟️ Exibindo ${this.publicCourts.length} quadras públicas do DF.`);
+        this.showToast(`🏟️ Exibindo ${this.publicCourts.length} locais no DF.`);
       } else {
         btn.style.background = "rgba(15, 23, 42, 0.6)";
         btn.style.color = "#94a3b8";
@@ -577,7 +599,7 @@ class MarcaAiApp {
 
   openCreateModalWithPreset(courtId) {
     const court = this.publicCourts.find(c => c.id === courtId);
-    if (!court) return;
+    if (!court || court.locationOnly) return;
 
     this.openCreateModal(court.lat, court.lng);
     this.onSelectPresetCourt(courtId);
@@ -585,7 +607,7 @@ class MarcaAiApp {
 
   onSelectPresetCourt(courtId) {
     const court = this.publicCourts.find(c => c.id === courtId);
-    if (!court) return;
+    if (!court || court.locationOnly) return;
 
     const selectEl = document.getElementById("form-preset-court");
     if (selectEl) selectEl.value = courtId;
