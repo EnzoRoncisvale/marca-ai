@@ -8,7 +8,7 @@
     const sport = byId("mapa-esporte"), light = byId("mapa-luz"), access = byId("mapa-acesso");
     const results = byId("mapa-resultados"), status = byId("mapa-estado"), list = byId("mapa-lista");
     const normalize = value => String(value ?? "").normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
-    const entries = app.publicCourts.map(court => ({court, index: normalize([court.name, court.address, court.region, court.venue].join(" "))}));
+    const entries = app.publicCourts.map(court => ({court, index: normalize([court.name, court.address, court.region, court.venue, ...(court.aliases ?? [])].join(" "))}));
     const sports = [...new Set(entries.flatMap(({court}) => court.sports ?? []))].sort((a,b) => a.localeCompare(b, "pt-BR"));
     for (const value of sports) sport.add(new Option(value, value));
     byId("btn-submit-partida").textContent = "Simular sem enviar";
