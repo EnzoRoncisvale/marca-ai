@@ -524,17 +524,18 @@ const IPEDF_COURTS = IPEDF_COURT_COORDINATES.map(([id, region, address, lat, lng
 // Localização apenas. Acesso ainda não revisado.
 const ASA_NORTE_COURTS = [
   [285, "EQN 106/107", -15.768301, -47.885032, 11, "entrequadra 106 107 sqn 106/107"],
+  [265, "SQN 209", -15.758375, -47.882992, 10, "superquadra 209 bloco d futsal", ["Futsal"]],
   [267, "SQN 303", -15.780028, -47.885104, 10, "superquadra 303"],
   [293, "SHCGN 713", -15.750240, -47.898079, 11, "quadra 713"],
   [294, "SHCGN 713", -15.749904, -47.897345, 11, "quadra 713"],
   [274, "SQN 315", -15.742139, -47.895521, 10, "superquadra 315"]
-].map(([id, block, lat, lng, page, alias]) => ({
+].map(([id, block, lat, lng, page, alias, sports = []]) => ({
   id: `df-plano-piloto-${id}`,
   name: `Quadra de esporte · ${block}${block === "SHCGN 713" ? " · ponto " + id : ""}`,
   address: `${block}, Asa Norte, Brasília - DF`,
   region: "Asa Norte", lat, lng,
   aliases: [alias, block.replace(" ", ""), block.replace(/^[A-Z]+ /, "") + " Norte"],
-  sports: [], defaultSport: null, surface: "Não informado", hasLighting: null,
+  sports, defaultSport: sports[0] ?? null, surface: "Não informado", hasLighting: null,
   locationOnly: true, source: "Administração Regional do Plano Piloto", sourceId: id,
   sourceUrl: `https://www.planopiloto.df.gov.br/documents/d/planopiloto/relacao-de-equipamentos-publicos#page=${page}`
 }));
